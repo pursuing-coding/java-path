@@ -3,24 +3,37 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" id="themeColor" content="#f7f2e9" />
     <title>java-path</title>
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="./styles.css" />
-    <script src="./course-outline.js" defer></script>
-    <script src="./lesson-content-level1.js" defer></script>
-    <script src="./lesson-content-level2.js" defer></script>
-    <script src="./lesson-content-level3.js" defer></script>
-    <script src="./lesson-content-level4.js" defer></script>
-    <script src="./lesson-content-level5.js" defer></script>
-    <script src="./lesson-content-level6.js" defer></script>
-    <script src="./lesson-content-level7.js" defer></script>
-    <script src="./lesson-content-level8.js" defer></script>
-    <script src="./lesson-content-level9.js" defer></script>
-    <script src="./lesson-content-level10.js" defer></script>
-    <script src="./lesson-content-level11.js" defer></script>
-    <script src="./lesson-content-level12.js" defer></script>
-    <script src="./lesson-content-level13.js" defer></script>
-    <script type="module" src="./app.js"></script>
+    <script>
+      (function () {
+        try {
+          var theme = localStorage.getItem("pursuing-coding.theme") || localStorage.getItem("java-path-theme") || localStorage.getItem("java-master-theme");
+          if (theme === "dark") {
+            document.documentElement.dataset.theme = "dark";
+            var meta = document.getElementById("themeColor");
+            if (meta) meta.setAttribute("content", "#101214");
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="stylesheet" href="./styles.css?v=028bbf9f2a8c" />
+    <script src="./course-outline.js?v=028bbf9f2a8c" defer></script>
+    <script src="./lesson-content-level1.js?v=028bbf9f2a8c" defer></script>
+    <script src="./lesson-content-level2.js?v=028bbf9f2a8c" defer></script>
+    <script src="./lesson-content-level3.js?v=028bbf9f2a8c" defer></script>
+    <script src="./lesson-content-level4.js?v=028bbf9f2a8c" defer></script>
+    <script src="./lesson-content-level5.js?v=028bbf9f2a8c" defer></script>
+    <script src="./lesson-content-level6.js?v=028bbf9f2a8c" defer></script>
+    <script src="./lesson-content-level7.js?v=028bbf9f2a8c" defer></script>
+    <script src="./lesson-content-level8.js?v=028bbf9f2a8c" defer></script>
+    <script src="./lesson-content-level9.js?v=028bbf9f2a8c" defer></script>
+    <script src="./lesson-content-level10.js?v=028bbf9f2a8c" defer></script>
+    <script src="./lesson-content-level11.js?v=028bbf9f2a8c" defer></script>
+    <script src="./lesson-content-level12.js?v=028bbf9f2a8c" defer></script>
+    <script src="./lesson-content-level13.js?v=028bbf9f2a8c" defer></script>
+    <script type="module" src="./app.js?v=028bbf9f2a8c"></script>
   </head>
   <body>
     <div class="training-app">
@@ -106,6 +119,7 @@
                   <div class="code-surface">
                     <pre class="editor-lines" id="editorLines" aria-hidden="true">1</pre>
                     <div class="editor-buffer">
+                      <pre class="editor-highlight" id="editorHighlight" aria-hidden="true"></pre>
                       <textarea id="codeEditor" aria-label="练习代码" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" maxlength="20000"></textarea>
                     </div>
                   </div>

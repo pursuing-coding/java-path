@@ -3,6 +3,7 @@ import { runTeachingPreview } from "./teaching-preview.js";
 import { attachEditorCaret } from "./editor-caret.js";
 import { createDraftStore } from "./drafts.js";
 import { buildTaskManagerZip, download, zipFiles } from "./downloads.js";
+import { highlightJava } from "./java-highlight.js";
 
 const courseGroups = window.COURSE_GROUPS || [];
 const answerCode =
@@ -71,10 +72,12 @@ const updateEditorCaret = attachEditorCaret(codeEditor);
 const editorModeLabel = document.querySelector("#editorModeLabel");
 const focusModeLabel = document.querySelector("#focusModeLabel");
 const editorLines = document.querySelector("#editorLines");
+const editorHighlight = document.querySelector("#editorHighlight");
 const stdinInput = document.querySelector("#stdinInput");
 const consoleOutput = document.querySelector("#consoleOutput");
 const runMeta = document.querySelector("#runMeta");
 const themeToggle = document.querySelector("#themeToggle");
+const themeColorMeta = document.querySelector("#themeColor");
 const progressBar = document.querySelector("#progressBar");
 const progressPercent = document.querySelector("#progressPercent");
 const progressText = document.querySelector("#progressText");
@@ -103,7 +106,10 @@ const progressStorageKey = "java-path-progress-v1";
 const legacyProgressStorageKey = "java-master-completed";
 const themeStorageKey = "java-path-theme";
 const legacyThemeStorageKey = "java-master-theme";
+const sharedThemeStorageKey = "pursuing-coding.theme";
 const lastLessonStorageKey = "java-path-last-lesson";
+const judge0Endpoint = "https://ce.judge0.com/submissions?base64_encoded=true&wait=true";
+const javaJudge0LanguageId = 91;
 const maxDraftLength = 20_000;
 const usesLocalRunner = ["localhost", "127.0.0.1"].includes(window.location.hostname);
 function readResetId() {
@@ -158,7 +164,12 @@ function readStoredProgress() {
 
 function readStoredTheme() {
   try {
-    return localStorage.getItem(themeStorageKey) || localStorage.getItem(legacyThemeStorageKey) || "light";
+    return (
+      localStorage.getItem(sharedThemeStorageKey) ||
+      localStorage.getItem(themeStorageKey) ||
+      localStorage.getItem(legacyThemeStorageKey) ||
+      "light"
+    );
   } catch {
     return "light";
   }
@@ -293,7 +304,8 @@ function renderLessonContent(lesson, displayIndex = currentLessonIndex) {
   const runMode = runInstruction ? "在本机项目中练习"
     : usesLocalRunner && samples.length ? "本机 JDK · " + samples.length + " 组用例"
     : usesLocalRunner ? "本机 JDK · 编译检查"
-    : "网页预览 · 正式验证使用本机 JDK";
+    : samples.length ? "浏览器云端 JDK 17 · " + samples.length + " 组用例"
+    : "浏览器云端 JDK 17 · 编译检查";
   const project = displayIndex === 23 || lesson.id === "level13-4-local-task-manager"
     ? `<details class="task-checks project-entry" id="projectEntry"${usesLocalRunner && completedLessons < 24 ? " hidden" : ""}>
         <summary>下载本地任务管理器</summary>
@@ -304,7 +316,7 @@ function renderLessonContent(lesson, displayIndex = currentLessonIndex) {
   const download = `
     <details class="task-checks">
       <summary>本机运行与源文件</summary>
-      ${!usesLocalRunner && !runInstruction ? '<p>在 Java 课程目录运行 <code>npm start</code>，并从终端提示的地址打开页面。先确认本机 JDK 25 可用。</p>' : ""}
+      ${!usesLocalRunner && !runInstruction ? '<p>当前页面默认通过云端 Judge0 JDK 17 运行并验证代码（离线时自动降级为教学预览）；如需离线本机运行，可在课程目录执行 <code>npm start</code>。</p>' : ""}
       ${runInstruction ? "" : '<p>保存为 <code>Main.java</code>，在源码所在的目录执行 <code>java Main.java</code>。</p>'}
       <button class="soft-button" id="downloadLessonCode" type="button">${runInstruction ? "下载练习片段" : "下载 Main.java"}</button>
     </details>`;
@@ -359,15 +371,27 @@ function updateLineNumbers(textarea, lineNode) {
   lineNode.textContent = Array.from({ length: lines }, (_, index) => String(index + 1)).join("\n");
 }
 
-function syncLineScroll(textarea, lineNode) {
-  if (!lineNode) return;
+function updateEditorHighlight(textarea, highlightNode = editorHighlight) {
+  if (!highlightNode) return;
+  const code = textarea.value || "";
+  highlightNode.innerHTML = `${highlightJava(code)}${code.endsWith("\n") ? " " : ""}`;
+}
+
+function syncLineScroll(textarea, lineNode, highlightNode = editorHighlight) {
   const height = textarea.clientHeight;
-  if (height && lineNode.offsetHeight !== height) lineNode.style.height = height + "px";
-  lineNode.scrollTop = textarea.scrollTop;
+  if (lineNode) {
+    if (height && lineNode.offsetHeight !== height) lineNode.style.height = height + "px";
+    lineNode.scrollTop = textarea.scrollTop;
+  }
+  if (highlightNode) {
+    highlightNode.scrollTop = textarea.scrollTop;
+    highlightNode.scrollLeft = textarea.scrollLeft;
+  }
 }
 
 function syncEditorChrome(textarea, lineNode) {
   updateLineNumbers(textarea, lineNode);
+  updateEditorHighlight(textarea);
   syncLineScroll(textarea, lineNode);
   updateEditorCaret();
 }
@@ -516,6 +540,15 @@ function syncProgressReset() {
 }
 
 function syncStoredChanges(event) {
+  if (
+    event.key === sharedThemeStorageKey ||
+    event.key === themeStorageKey ||
+    event.key === legacyThemeStorageKey ||
+    event.key === null
+  ) {
+    setTheme(readStoredTheme(), { persist: false });
+    syncAnswerDrawerBounds();
+  }
   if (![null, resetStorageKey, progressStorageKey, draftStore.sharedKey].includes(event.key) ||
       !syncProgressReset()) return;
   if (event.key === progressStorageKey || event.key === null) {
@@ -540,17 +573,46 @@ function setAnswerDrawer(open) {
     : '<span class="button-glyph">?</span> 查看答案';
 }
 
-function setTheme(theme) {
+function setTheme(theme, { persist = true } = {}) {
   theme = theme === "dark" ? "dark" : "light";
   document.documentElement.dataset.theme = theme;
-  try {
-    localStorage.setItem(themeStorageKey, theme);
-    localStorage.removeItem(legacyThemeStorageKey);
-  } catch {
-    // The current tab still supports both themes.
+  if (themeColorMeta) {
+    themeColorMeta.setAttribute("content", theme === "dark" ? "#101214" : "#f7f2e9");
+  }
+  if (persist) {
+    try {
+      localStorage.setItem(sharedThemeStorageKey, theme);
+      localStorage.setItem(themeStorageKey, theme);
+      localStorage.removeItem(legacyThemeStorageKey);
+    } catch {
+      // The current tab still supports both themes.
+    }
   }
   themeToggle.setAttribute("aria-pressed", String(theme === "dark"));
   themeToggle.innerHTML = `<span class="button-glyph">${theme === "dark" ? "☀" : "☾"}</span>`;
+}
+
+function toggleLineComments(textarea) {
+  const value = textarea.value;
+  const start = textarea.selectionStart;
+  const end = textarea.selectionEnd;
+  const lineStart = value.lastIndexOf("\n", Math.max(0, start - 1)) + 1;
+  const blockEndSearch = end > start && value[end - 1] === "\n" ? end - 1 : end;
+  const nextNewline = value.indexOf("\n", blockEndSearch);
+  const blockEnd = nextNewline === -1 ? value.length : nextNewline;
+  const block = value.slice(lineStart, blockEnd);
+  const lines = block.split("\n");
+  const nonEmpty = lines.filter((line) => line.trim().length > 0);
+  const shouldUncomment = nonEmpty.length > 0 && nonEmpty.every((line) => /^\s*\/\//.test(line));
+
+  const nextLines = lines.map((line) => {
+    if (!line.trim()) return line;
+    if (shouldUncomment) return line.replace(/^(\s*)\/\/\s?/, "$1");
+    return line.replace(/^(\s*)/, "$1// ");
+  });
+  const replacement = nextLines.join("\n");
+  textarea.setRangeText(replacement, lineStart, blockEnd, "select");
+  textarea.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
 function replaceSelection(textarea, value) {
@@ -578,6 +640,12 @@ function bindEditorShortcuts(textarea, runAction) {
     if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
       event.preventDefault();
       runAction();
+      return;
+    }
+
+    if ((event.ctrlKey || event.metaKey) && (event.key === "/" || event.code === "Slash")) {
+      event.preventDefault();
+      toggleLineComments(textarea);
       return;
     }
 
@@ -645,10 +713,115 @@ function locateCompilerError(button) {
   syncLineScroll(codeEditor, editorLines);
 }
 
-function renderRunResult(result, outputNode, metaNode) {
-  const output = [result.stdout, result.stderr].filter(Boolean).join("\n");
+function diagnoseJavaError(stderr = "") {
+  if (!stderr) return "";
+  if (/';'\s*expected/i.test(stderr)) {
+    return "提示：某一行末尾可能缺少英文分号 `;`，或误用了中文分号 `；`。";
+  }
+  if (/cannot find symbol/i.test(stderr)) {
+    return "提示：找不到变量、方法或类名，请检查拼写、大小写（如 `System`/`String`）或是否忘记声明。";
+  }
+  if (/unclosed string literal/i.test(stderr)) {
+    return "提示：字符串双引号未成对闭合，或误用了中文引号。";
+  }
+  if (/reached end of file while parsing|'\}'\s*expected|'\)'\s*expected/i.test(stderr)) {
+    return "提示：花括号 `{ }` 或小括号 `( )` 未成对闭合。";
+  }
+  if (/incompatible types/i.test(stderr)) {
+    return "提示：赋值或返回值的类型不匹配，请检查变量声明类型。";
+  }
+  if (/is public, should be declared in a file named/i.test(stderr)) {
+    return "提示：主类声明请保持为 `public class Main`。";
+  }
+  if (/ArrayIndexOutOfBoundsException|StringIndexOutOfBoundsException/i.test(stderr)) {
+    return "提示：数组或字符串下标越界，请检查索引是否大于等于 length。";
+  }
+  if (/NullPointerException/i.test(stderr)) {
+    return "提示：尝试在 `null` 引用上调用方法或访问属性，请先判空或初始化。";
+  }
+  if (/NoSuchElementException|InputMismatchException/i.test(stderr)) {
+    return "提示：`Scanner` 读取到的标准输入不足或类型不匹配，请检查 stdin 输入框内容。";
+  }
+  return "";
+}
 
-  setRunFeedback(outputNode, result.status === "compile-or-runtime-error" ? result.stderr : "");
+function appendJavaErrorHint(stderr = "") {
+  if (!stderr || stderr.includes("提示：")) return stderr;
+  const hint = diagnoseJavaError(stderr);
+  return hint ? `${stderr.trimEnd()}\n\n${hint}` : stderr;
+}
+
+function encodeBase64Utf8(text = "") {
+  const bytes = new TextEncoder().encode(text);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary);
+}
+
+function decodeBase64Utf8(base64) {
+  if (!base64) return "";
+  const binary = atob(base64.replace(/\s+/g, ""));
+  const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
+async function executeJavaOnJudge0({ code, stdin = "" }, signal) {
+  const response = await fetch(judge0Endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      source_code: encodeBase64Utf8(code || ""),
+      language_id: javaJudge0LanguageId,
+      stdin: encodeBase64Utf8(stdin || "")
+    }),
+    signal
+  });
+
+  if (response.status === 429) {
+    const err = new Error("云端 Java 服务请求过于频繁（HTTP 429），请稍后再试。");
+    err.isRateLimit = true;
+    throw err;
+  }
+  if (!response.ok) {
+    throw new Error(`云端 Java 服务返回错误（HTTP ${response.status}）。`);
+  }
+
+  const data = await response.json();
+  const statusId = data?.status?.id;
+  const durationMs = Math.round((Number(data?.time) || 0) * 1000);
+  const stdout = decodeBase64Utf8(data?.stdout);
+  const stderr = decodeBase64Utf8(data?.stderr);
+  const compileOutput = decodeBase64Utf8(data?.compile_output);
+  const message = decodeBase64Utf8(data?.message);
+
+  if (statusId === 3) {
+    return { status: "success", stdout, stderr, durationMs };
+  }
+  if (statusId === 5) {
+    return {
+      status: "timeout",
+      stdout,
+      stderr: "程序运行超时（云端单次执行时间限制），请检查是否存在死循环。",
+      durationMs
+    };
+  }
+  const combinedError = [compileOutput, stderr, message].filter(Boolean).join("\n").trim();
+  return {
+    status: "compile-or-runtime-error",
+    stdout,
+    stderr: appendJavaErrorHint(combinedError || `运行失败（${data?.status?.description || "Unknown Error"}）。`),
+    durationMs
+  };
+}
+
+function renderRunResult(result, outputNode, metaNode) {
+  const stderrWithHint =
+    result.status === "compile-or-runtime-error" ? appendJavaErrorHint(result.stderr || "") : result.stderr;
+  const output = [result.stdout, stderrWithHint].filter(Boolean).join("\n");
+
+  setRunFeedback(outputNode, result.status === "compile-or-runtime-error" ? stderrWithHint : "");
   outputNode.textContent = output || "程序运行完成，但没有输出。";
   metaNode.textContent = `${result.status} · ${result.durationMs || 0}ms`;
   metaNode.className =
@@ -662,6 +835,9 @@ function renderRunResult(result, outputNode, metaNode) {
 }
 
 async function requestJava(payload, signal) {
+  if (!usesLocalRunner) {
+    return executeJavaOnJudge0(payload, signal);
+  }
   const response = await fetch("api/run", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -690,30 +866,33 @@ async function runCode(sourceEditor = codeEditor, outputNode = consoleOutput, me
 
   const code = sourceEditor.value;
   const stdin = inputNode.value;
-  outputNode.textContent = "正在运行 Java 代码...";
+  outputNode.textContent = usesLocalRunner ? "正在运行 Java 代码..." : "正在云端编译并运行 Java (JDK 17)...";
   metaNode.textContent = "运行中";
   metaNode.className = metaNode === runMeta ? "run-meta" : "";
 
-  if (!usesLocalRunner) {
-    renderRunResult(runTeachingPreview(code), outputNode, metaNode);
-    return;
-  }
-
   const controller = new AbortController();
   setPendingRun(outputNode, controller);
-  const timeout = setTimeout(() => controller.abort(), 20_000);
+  const timeout = setTimeout(() => controller.abort(), usesLocalRunner ? 20_000 : 40_000);
   let result;
   try {
     result = await requestJava({ code, stdin }, controller.signal);
-  } catch {
+  } catch (error) {
     if (pendingRuns.get(outputNode) !== controller) return;
     if (controller.signal.aborted) {
-      result = { status: "timeout", stderr: "本地运行请求超时，请稍后重试。" };
+      result = { status: "timeout", stderr: usesLocalRunner ? "本地运行请求超时，请稍后重试。" : "云端 Java 运行超时，请稍后重试。" };
+    } else if (error?.isRateLimit) {
+      result = { status: "run-error", stderr: error.message };
     } else {
       try {
-        result = runTeachingPreview(code);
+        const preview = runTeachingPreview(code);
+        result = !usesLocalRunner && preview.status === "preview-limited"
+          ? { status: "run-error", stderr: "无法连接云端 Java 服务，请检查网络或稍后重试。" }
+          : preview;
       } catch {
-        result = { status: "run-error", stderr: "无法连接本地 JDK，教学预览也未能完成。" };
+        result = {
+          status: "run-error",
+          stderr: usesLocalRunner ? "无法连接本地 JDK，教学预览也未能完成。" : "无法连接云端 Java 服务，请检查网络或稍后重试。"
+        };
       }
     }
   } finally {
@@ -734,8 +913,9 @@ async function runCode(sourceEditor = codeEditor, outputNode = consoleOutput, me
 
 async function verifySubmission(lesson, code, signal) {
   const cases = lesson.runCases ?? [];
+  const runnerLabel = usesLocalRunner ? "本机" : "云端 JDK 17";
   if (!cases.length) {
-    return { result: await requestJava({ code, compileOnly: true }, signal), kind: "本机编译" };
+    return { result: await requestJava({ code, compileOnly: true }, signal), kind: runnerLabel + "编译" };
   }
   for (const sample of cases) {
     const result = await requestJava({ code, stdin: sample.stdin }, signal);
@@ -752,7 +932,7 @@ async function verifySubmission(lesson, code, signal) {
       };
     }
   }
-  return { result: { status: "success" }, kind: cases.length + " 组本机运行用例" };
+  return { result: { status: "success" }, kind: cases.length + " 组" + runnerLabel + "运行用例" };
 }
 
 async function submitTask() {
@@ -773,40 +953,32 @@ async function submitTask() {
     return;
   }
 
-  if (!usesLocalRunner) {
-    const preview = hasCases && !lesson.runCases[0].stdin ? runTeachingPreview(code) : null;
-    let message;
-    if (preview?.status === "learning-preview") {
-      message = matchesOutput(preview.stdout, lesson.runCases[0])
-        ? "预览输出符合样例。"
-        : "预览输出与样例不同。\n预期：\n" + lesson.runCases[0].expectedOutput + "\n实际：\n" + (preview.stdout.trim() || "（无）");
-    } else if (!hasCases) {
-      message = gradeJavaLesson(lesson, code).ok ? "已找到本关要求的代码结构。" : "请对照本关检查项核对你的练习。";
-    } else {
-      message = "这道题需要本机 JDK 才能运行。";
-    }
-    renderRunResult({
-      status: "preview-limited",
-      stderr: message + "\n正式验证请打开本机练习，或按关卡说明操作。"
-    }, consoleOutput, runMeta);
-    return;
-  }
-
   if (!getRunInstruction(lesson)) {
     const controller = new AbortController();
     setPendingRun(consoleOutput, controller);
     hideNextLessonAction();
-    consoleOutput.textContent = "正在使用本机 JDK 验证...";
+    consoleOutput.textContent = usesLocalRunner ? "正在使用本机 JDK 验证..." : "正在使用云端 JDK 17 验证...";
     runMeta.textContent = "验证中";
     runMeta.className = "run-meta";
-    const timeout = setTimeout(() => controller.abort(), 25_000);
+    const timeout = setTimeout(() => controller.abort(), usesLocalRunner ? 25_000 : 40_000);
     let verification;
     try {
       verification = await verifySubmission(lesson, code, controller.signal);
-    } catch {
+    } catch (error) {
       verification = {
-        result: { status: "run-error", stderr: controller.signal.aborted ? "本机验证超时，请重试。" : "无法连接本地 Java 服务，请重试。" },
-        kind: "本机验证"
+        result: {
+          status: "run-error",
+          stderr: controller.signal.aborted
+            ? usesLocalRunner
+              ? "本机验证超时，请重试。"
+              : "云端验证超时，请稍后重试。"
+            : error?.isRateLimit
+              ? error.message
+              : usesLocalRunner
+                ? "无法连接本地 Java 服务，请重试。"
+                : "无法连接云端 Java 服务，请检查网络或稍后重试。"
+        },
+        kind: usesLocalRunner ? "本机验证" : "云端验证"
       };
     } finally {
       clearTimeout(timeout);
@@ -1053,8 +1225,7 @@ function bindEvents() {
 function boot() {
   completedLessons = readStoredProgress();
   setProgress(completedLessons);
-  if (!usesLocalRunner) document.querySelector("#submitLabel").textContent = "检查练习";
-  setTheme(readStoredTheme());
+  setTheme(readStoredTheme(), { persist: false });
   let resumeIndex = 0;
   try {
     const savedId = localStorage.getItem(lastLessonStorageKey);

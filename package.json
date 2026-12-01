@@ -5,7 +5,8 @@
   "description": "A Java learning path website prototype with an integrated local Java runner.",
   "type": "module",
   "scripts": {
-    "check": "node scripts/validate-lessons.js",
+    "sync-version": "node scripts/sync-version.cjs",
+    "check": "node scripts/sync-version.cjs --check && node --check public/app.js && node --check public/java-highlight.js && node scripts/validate-lessons.js",
     "test:java": "node scripts/verify-java.js",
     "smoke:ui": "node --test tests/native-ui.js",
     "verify": "npm run check && npm run test:java && npm run smoke:ui",

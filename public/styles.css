@@ -82,7 +82,7 @@ a {
 }
 
 a:hover {
-  text-decoration: underline;
+  opacity: 0.84;
 }
 
 .training-app {
@@ -429,31 +429,43 @@ a:hover {
   border: 1px solid color-mix(in srgb, var(--line) 88%, transparent);
   border-radius: 12px;
   background: color-mix(in srgb, var(--panel) 96%, transparent);
-  scrollbar-color: var(--line-strong) transparent;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 179, 214, 0.5) transparent;
 }
 
-.level-sidebar::-webkit-scrollbar,
-.lesson-column::-webkit-scrollbar,
-#consoleOutput::-webkit-scrollbar,
-#focusOutput::-webkit-scrollbar {
-  width: 10px;
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 179, 214, 0.5) transparent;
 }
 
-.level-sidebar::-webkit-scrollbar-track,
-.lesson-column::-webkit-scrollbar-track,
-#consoleOutput::-webkit-scrollbar-track,
-#focusOutput::-webkit-scrollbar-track {
+:root[data-theme="dark"] * {
+  scrollbar-color: rgba(130, 166, 210, 0.36) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
   background: transparent;
 }
 
-.level-sidebar::-webkit-scrollbar-thumb,
-.lesson-column::-webkit-scrollbar-thumb,
-#consoleOutput::-webkit-scrollbar-thumb,
-#focusOutput::-webkit-scrollbar-thumb {
-  border: 3px solid transparent;
+*::-webkit-scrollbar-thumb {
   border-radius: 999px;
-  background: color-mix(in srgb, var(--line-strong) 80%, transparent);
-  background-clip: padding-box;
+  background: rgba(148, 179, 214, 0.45);
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(114, 152, 198, 0.7);
+}
+
+:root[data-theme="dark"] *::-webkit-scrollbar-thumb {
+  background: rgba(130, 166, 210, 0.34);
+}
+
+:root[data-theme="dark"] *::-webkit-scrollbar-thumb:hover {
+  background: rgba(154, 188, 228, 0.56);
 }
 
 .lesson-article {
@@ -1465,9 +1477,11 @@ a:hover {
   min-width: 0;
   min-height: 0;
   overflow: hidden;
+  background: var(--code-bg);
 }
 
 #codeEditor,
+.editor-highlight,
 .editor-measure {
   margin: 0;
   padding: var(--editor-padding-block) var(--editor-padding-right) var(--editor-padding-block) var(--editor-padding-left);
@@ -1480,20 +1494,122 @@ a:hover {
   word-break: normal;
 }
 
+.editor-highlight {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+  background: transparent;
+  color: var(--code-text);
+}
+
 #codeEditor {
+  position: relative;
+  z-index: 2;
   display: block;
   width: 100%;
   height: 100%;
   resize: none;
   overflow: auto;
   outline: 0;
-  background: var(--code-bg);
-  color: var(--code-text);
+  background: transparent;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
   caret-color: var(--code-text);
+}
+
+#codeEditor::selection {
+  background: rgba(36, 103, 182, 0.22);
+  color: transparent;
+}
+
+:root[data-theme="dark"] #codeEditor::selection {
+  background: rgba(125, 184, 255, 0.26);
 }
 
 #codeEditor.has-compact-caret:focus {
   caret-color: transparent;
+}
+
+.jv-keyword {
+  color: #1d4ed8;
+  font-weight: 600;
+}
+
+.jv-type {
+  color: #0f766e;
+}
+
+.jv-fn {
+  color: #7c3aed;
+}
+
+.jv-string {
+  color: #b45309;
+}
+
+.jv-number {
+  color: #c2410c;
+}
+
+.jv-literal {
+  color: #be123c;
+  font-weight: 600;
+}
+
+.jv-meta {
+  color: #9333ea;
+}
+
+.jv-comment {
+  color: #847a6e;
+  font-style: italic;
+}
+
+:root[data-theme="dark"] .jv-keyword {
+  color: #93c5fd;
+}
+
+:root[data-theme="dark"] .jv-type {
+  color: #5eead4;
+}
+
+:root[data-theme="dark"] .jv-fn {
+  color: #d8b4fe;
+}
+
+:root[data-theme="dark"] .jv-string {
+  color: #fcd34d;
+}
+
+:root[data-theme="dark"] .jv-number {
+  color: #fdba74;
+}
+
+:root[data-theme="dark"] .jv-literal {
+  color: #fda4af;
+}
+
+:root[data-theme="dark"] .jv-meta {
+  color: #e9d5ff;
+}
+
+:root[data-theme="dark"] .jv-comment {
+  color: #8b949e;
+}
+
+@media (forced-colors: active) {
+  .editor-highlight {
+    display: none;
+  }
+
+  #codeEditor {
+    background: Canvas;
+    color: CanvasText;
+    -webkit-text-fill-color: CanvasText;
+    caret-color: CanvasText;
+  }
 }
 
 .editor-measure {
@@ -1506,6 +1622,7 @@ a:hover {
 
 .editor-caret {
   position: absolute;
+  z-index: 3;
   width: 1.5px;
   border-radius: 1px;
   pointer-events: none;
