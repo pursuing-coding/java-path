@@ -1,6 +1,10 @@
 window.LESSON_CONTENT_LEVEL1 = [
   {
     id: "level1-1-hello-java",
+    practiceHint: "只在 TODO 处写一条 println。少了分号时，从编译器标出的行开始检查。",
+    runCases: [
+      {"label": "第一行输出", "stdin": "", "expectedOutput": "Hello, Java!"}
+    ],
     title: "你好 Java (Hello World)",
     subtitle: "从输出第一句话开始",
     intro: [
@@ -23,7 +27,7 @@ window.LESSON_CONTENT_LEVEL1 = [
         System.out.println("我正在学习 Java。");
     }
 }`,
-    task: "在 main 方法里写一条输出语句，让控制台输出 Hello, Java!。注意 H 和 J 大写，英文逗号后有一个空格。",
+    task: "在 main 里输出一行 Hello, Java!。保留英文逗号及后面的空格。",
     starterCode: `public class Main {
     public static void main(String[] args) {
         // 在这里输出一句问候
@@ -65,6 +69,10 @@ window.LESSON_CONTENT_LEVEL1 = [
   },
   {
     id: "level1-2-how-java-runs",
+    practiceHint: "先编译，再运行生成的类。只想快速试单文件时，也可以用 java Main.java。",
+    runCases: [
+      {"label": "源码、字节码、入口", "stdin": "", "expectedOutput": "源码文件：Main.java\n编译结果：Main.class\n运行入口：main 方法"}
+    ],
     title: "Java 程序怎样跑起来",
     subtitle: "源码、编译、字节码和 JVM",
     intro: [
@@ -88,7 +96,7 @@ window.LESSON_CONTENT_LEVEL1 = [
         System.out.println("3. JVM 运行字节码");
     }
 }`,
-    task: "写一个程序，按顺序输出三行：源码文件：Main.java、编译结果：Main.class、运行入口：main 方法。",
+    task: "输出样例中的三行，区分源码、字节码和入口。完成后下载 Main.java，分别运行 javac Main.java 和 java Main，观察生成的文件及运行结果。",
     starterCode: `public class Main {
     public static void main(String[] args) {
         // 输出源码文件名
@@ -115,7 +123,7 @@ window.LESSON_CONTENT_LEVEL1 = [
       "把文件名写成 main.java，但公开类名写 Main，大小写不一致会出问题。",
       "以为编译成功就等于逻辑正确；编译只代表语法和类型检查通过。",
       "看到红色错误信息就全删重写，应该先读第一条错误的行号和提示。",
-      "在字符串外写中文冒号或中文内容没有问题，但语法符号仍要用英文半角。"
+      "输出里的中文文本要写在引号内，代码的分号和括号用英文半角。"
     ],
     sources: [
       {
@@ -134,6 +142,10 @@ window.LESSON_CONTENT_LEVEL1 = [
   },
   {
     id: "level1-3-variables",
+    practiceHint: "把固定文字和变量交替用 + 连接。把年龄改一个值，预测输出会变哪一段。",
+    runCases: [
+      {"label": "自我介绍示例", "stdin": "", "expectedOutput": "我叫小林，今年16岁，来自杭州。", "outputPattern": "我叫[^\\n，]+，今年\\d+岁，来自[^\\n。]+。"}
+    ],
     title: "数据与盒子",
     subtitle: "用变量保存数字和文字",
     intro: [
@@ -160,7 +172,7 @@ window.LESSON_CONTENT_LEVEL1 = [
         System.out.println("本次成绩：" + score);
     }
 }`,
-    task: "声明三个变量：name 保存你的名字，age 保存年龄，city 保存城市。然后输出一句完整介绍，例如：我叫小林，今年16岁，来自杭州。",
+    task: "用两个 String 变量和一个 int 变量存名字、城市和年龄。输出一行「我叫名字，今年年龄岁，来自城市。」。名字和城市可自选，年龄用非负整数。",
     starterCode: `public class Main {
     public static void main(String[] args) {
         // 声明一个 String 变量保存名字
@@ -206,8 +218,12 @@ window.LESSON_CONTENT_LEVEL1 = [
   },
   {
     id: "level1-4-primitive-and-reference",
+    practiceHint: "字符用单引号，字符串用双引号。先观察 50.0 和 false 的输出，再试另一组值。",
+    runCases: [
+      {"label": "五种值的输出示例", "stdin": "", "expectedOutput": "课程：java-path\n关卡：4\n进度：50.0%\n评级：A\n是否完成：false", "outputPattern": "课程：[^\\n]+\\n关卡：[-+]?\\d+\\n进度：[-+]?\\d+(?:\\.\\d+)?(?:[Ee][-+]?\\d+)?%\\n评级：[^\\n]\\n是否完成：(true|false)"}
+    ],
     title: "基本类型与引用类型",
-    subtitle: "值、地址和默认值",
+    subtitle: "值、对象引用和默认值",
     intro: [
       "Java 的类型可以先粗略分成两类：基本类型和引用类型。基本类型直接保存简单值，引用类型保存的是指向对象的引用。",
       "八个基本类型是 byte、short、int、long、float、double、char、boolean。初学时最常用的是 int、double、char 和 boolean。",
@@ -237,7 +253,7 @@ window.LESSON_CONTENT_LEVEL1 = [
         System.out.println("是否解锁：" + unlocked);
     }
 }`,
-    task: "声明 int、double、char、boolean、String 五种变量，描述一次课程学习状态，并把它们分别输出到控制台。",
+    task: "声明 String、int、double、char、boolean 五种变量，依样例顺序打印课程、关卡、进度、评级和完成状态。可自己选值，保留标签及进度后的 %。",
     starterCode: `public class Main {
     public static void main(String[] args) {
         // int：保存关卡编号
@@ -291,6 +307,10 @@ window.LESSON_CONTENT_LEVEL1 = [
   },
   {
     id: "level1-5-operators",
+    practiceHint: "先算乘积，再用 >= 比较余额。试着暂时把余额改成 72，看看是否还是 true。",
+    runCases: [
+      {"label": "总价与余额", "stdin": "", "expectedOutput": "总价：72\n余额足够：true"}
+    ],
     title: "运算符进阶",
     subtitle: "计算、比较和逻辑判断",
     intro: [
@@ -320,7 +340,7 @@ window.LESSON_CONTENT_LEVEL1 = [
         System.out.println("是否偶数件：" + (count % 2 == 0));
     }
 }`,
-    task: "已知单价 price、数量 count、余额 balance。计算总价 total，判断余额是否足够支付，并输出总价和判断结果。",
+    task: "使用模板里的单价、数量和余额计算总价，并判断余额是否足够，按样例打印。相等时也算足够。",
     starterCode: `public class Main {
     public static void main(String[] args) {
         int price = 18;
@@ -372,6 +392,10 @@ window.LESSON_CONTENT_LEVEL1 = [
   },
   {
     id: "level1-6-type-conversion",
+    practiceHint: "先把总分转成 double，再做除法。把整数除法的结果转成 double，丢失的小数也不会回来。",
+    runCases: [
+      {"label": "平均数带小数", "stdin": "", "expectedOutput": "总分：265\n平均分：88.33333333333333"}
+    ],
     title: "类型转换",
     subtitle: "自动转换、强制转换和精度",
     intro: [
@@ -402,7 +426,7 @@ window.LESSON_CONTENT_LEVEL1 = [
         System.out.println("强制转回 int：" + shortValue);
     }
 }`,
-    task: "已知三门成绩 score1、score2、score3，计算平均分 average。要求平均分保留为 double，不要因为整数除法丢掉小数。",
+    task: "计算模板中三门成绩的总分和平均分。用 double 保留计算精度，按样例打印两行，平均分用默认的 double 输出格式。",
     starterCode: `public class Main {
     public static void main(String[] args) {
         int score1 = 86;
@@ -455,6 +479,10 @@ window.LESSON_CONTENT_LEVEL1 = [
   },
   {
     id: "level1-7-strings",
+    practiceHint: "String.format 的 %s 对应字符串，%d 对应整数。length() 会把中间的空格也计入。",
+    runCases: [
+      {"label": "格式化与长度", "stdin": "", "expectedOutput": "Lin Xiao 的成绩是 96 分\n姓名长度：8"}
+    ],
     title: "字符串基础",
     subtitle: "拼接、比较和常用方法",
     intro: [
@@ -483,7 +511,7 @@ window.LESSON_CONTENT_LEVEL1 = [
         System.out.println("内容相同：" + language.equals("java"));
     }
 }`,
-    task: "声明 firstName、lastName 和 score，拼出 fullName，再用 String.format 生成一句成绩信息并输出。同时输出 fullName 的长度。",
+    task: "用模板里的名、姓和分数输出一条成绩信息。名和姓之间用一个空格，第二行输出包含这个空格的姓名长度。",
     starterCode: `public class Main {
     public static void main(String[] args) {
         String firstName = "Lin";
@@ -535,6 +563,12 @@ window.LESSON_CONTENT_LEVEL1 = [
   },
   {
     id: "level1-8-console-input",
+    practiceHint: "用 nextLine 读取名字，空格也会保留。变量名由你决定。",
+    runCases: [
+      {"label": "姓名和年龄", "stdin": "Ada\n18", "expectedOutput": "你好，Ada！明年你将是19岁。", "allowPrompt": true},
+      {"label": "姓名带空格", "stdin": "Ada Lovelace\n42", "expectedOutput": "你好，Ada Lovelace！明年你将是43岁。", "allowPrompt": true},
+      {"label": "中文姓名", "stdin": "小林\n9", "expectedOutput": "你好，小林！明年你将是10岁。", "allowPrompt": true}
+    ],
     title: "控制台输入",
     subtitle: "用 Scanner 读取用户输入",
     intro: [
@@ -569,7 +603,7 @@ public class Main {
         scanner.close();
     }
 }`,
-    task: "读取用户输入的姓名和年龄，然后输出：你好，姓名！明年你将是 年龄+1 岁。运行前在“标准输入 stdin”里写两行：第一行是姓名，第二行是年龄，例如 Ada 和 18。",
+    task: "读取两行，第一行是完整姓名，第二行是非负且不超过 120 的年龄。打印样例格式的问候，年龄加一。可以先打印输入提示。",
     starterCode: `import java.util.Scanner;
 
 public class Main {

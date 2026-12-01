@@ -188,12 +188,13 @@ async function handleRun(request, response) {
 
   if (!payload || typeof payload !== "object" || Array.isArray(payload) ||
       typeof payload.code !== "string" || (payload.stdin !== undefined && typeof payload.stdin !== "string") ||
+      (payload.compileOnly !== undefined && typeof payload.compileOnly !== "boolean") ||
       (payload.args !== undefined && !Array.isArray(payload.args))) {
     sendJson(response, 400, { status: "error", stderr: "代码和输入必须是文本，命令行参数必须是列表。" });
     return;
   }
 
-  const { code, stdin = "" } = payload;
+  const { code, stdin = "", compileOnly = false } = payload;
   const args = (payload.args || []).slice(0, 12).map(String);
 
   if (!code.trim()) {
@@ -221,13 +222,22 @@ async function handleRun(request, response) {
     await mkdir(workDir, { recursive: true });
     await writeFile(join(workDir, "Main.java"), code, "utf8");
 
-    const result = await runCommand("java", ["Main.java", ...args], {
+    const command = compileOnly ? "javac" : "java";
+    const commandArgs = compileOnly
+      ? ["-encoding", "UTF-8", "-proc:none", "Main.java"]
+      : ["Main.java", ...args];
+    const result = await runCommand(command, commandArgs, {
       cwd: workDir,
       stdin,
       signal: controller.signal,
       timeoutMs: runTimeoutMs
     });
     if (controller.signal.aborted) return;
+
+    if (compileOnly && result.missingCommand) {
+      sendJson(response, 200, { status: "preview-limited", stderr: "未找到 javac。请确认 JDK 的 bin 目录在 PATH 中。" });
+      return;
+    }
 
     let status = result.ok ? "success" : "compile-or-runtime-error";
     let stderr = result.stderr || result.error?.message || "";

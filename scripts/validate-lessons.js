@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
-import { gradeJavaLesson } from "../public/submission-grading.js";
+import { checkFoundationSyntax, gradeJavaLesson, matchesOutput } from "../public/submission-grading.js";
 import { runTeachingPreview } from "../public/teaching-preview.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -134,23 +134,34 @@ for (const file of files) {
       }
     }
 
-    if (lesson.intro.join("").length < 120) {
-      throw new Error(`${key}[${index}].intro is too short.`);
-    }
-
-    if (lesson.syntax.length < 5 || lesson.checks.length < 4 || lesson.commonMistakes.length < 4) {
-      throw new Error(`${key}[${index}] needs richer syntax/checks/commonMistakes.`);
-    }
-
     if (!String(lesson.exampleCode || "").trim() || !String(lesson.answerCode || "").trim()) {
-      throw new Error(`${key}[${index}] needs exampleCode and answerCode.`);
+      throw new Error(lesson.id + " needs exampleCode and answerCode.");
     }
 
-    if (!gradeJavaLesson(lesson, lesson.answerCode).ok) {
-      throw new Error(`${lesson.id} reference answer did not satisfy the grading rules.`);
-    }
-    if (gradeJavaLesson(lesson, lesson.starterCode).ok || gradeJavaLesson(lesson, "").ok) {
-      throw new Error(`${lesson.id} accepts unfinished work.`);
+    if (level <= 3) {
+      if (!lesson.practiceHint || !Array.isArray(lesson.runCases) || !lesson.runCases.length) {
+        throw new Error(lesson.id + " needs a hint and runtime samples.");
+      }
+      for (const sample of lesson.runCases) {
+        if (!sample.label || typeof sample.stdin !== "string" || typeof sample.expectedOutput !== "string" ||
+            !matchesOutput(sample.expectedOutput, sample)) {
+          throw new Error(lesson.id + " has an invalid runtime sample.");
+        }
+      }
+      if (!checkFoundationSyntax(lesson, lesson.answerCode)) {
+        throw new Error(lesson.id + " reference answer did not satisfy the practice syntax.");
+      }
+    } else {
+      if (lesson.intro.join("").length < 120 || lesson.syntax.length < 5 ||
+          lesson.checks.length < 4 || lesson.commonMistakes.length < 4) {
+        throw new Error(lesson.id + " needs richer course material.");
+      }
+      if (!gradeJavaLesson(lesson, lesson.answerCode).ok) {
+        throw new Error(lesson.id + " reference answer did not satisfy the grading rules.");
+      }
+      if (gradeJavaLesson(lesson, lesson.starterCode).ok || gradeJavaLesson(lesson, "").ok) {
+        throw new Error(lesson.id + " accepts unfinished work.");
+      }
     }
 
     lesson.sources.forEach((source, sourceIndex) => {
@@ -183,36 +194,6 @@ if (total !== expectedTotal) {
 console.log(`Total authored lessons: ${total}`);
 
 const main = (body) => "class Main { public static void main(String[] args) { " + body + " } }";
-const forLoopLesson = context.window.LESSON_CONTENT_LEVEL2.find(({ id }) => id === "level2-for-loop");
-const forLoopAnswer = forLoopLesson.answerCode;
-const forLoopChecks = [
-  ["explicit addition", forLoopAnswer.replace("number += 2", "number = number + 2"), true],
-  ["commuted addition", forLoopAnswer.replace("number += 2", "number = 2 + number"), true],
-  ["commuted addition with wrong step", forLoopAnswer.replace("number += 2", "number = 3 + number"), false],
-  ["exclusive upper bound omits 10", forLoopAnswer.replace("number <= 10", "number < 10"), false],
-  ["equivalent exclusive bound", forLoopAnswer.replace("number <= 10", "number < 11"), true],
-  ["reversed inclusive bound", forLoopAnswer.replace("number <= 10", "10 >= number"), true],
-  ["reversed equivalent exclusive bound", forLoopAnswer.replace("number <= 10", "11 > number"), true],
-  ["reversed exclusive bound omits 10", forLoopAnswer.replace("number <= 10", "10 > number"), false],
-  ["reversed inclusive bound prints 12", forLoopAnswer.replace("number <= 10", "12 >= number"), false],
-  ["odd starting value", forLoopAnswer.replace("number = 2", "number = 1"), false],
-  ["incorrect printed value", forLoopAnswer.replace("println(number)", "println(number + 1)"), false],
-  ["print outside the loop", main("for (int i = 2; i <= 10; i += 2) {} System.out.println(10);"), false],
-  ["extra print after the expected sequence", main("for (int i = 2; 10 >= i; i = 2 + i) System.out.println(i); System.out.println(10);"), false],
-  ["reversed bound with commuted addition", main("for (int i = 2; 10 >= i; i = 2 + i) System.out.println(i);"), true],
-  ["counter redeclares main array parameter", forLoopAnswer.replace("String[] args", "String[] number"), false],
-  ["counter redeclares main varargs parameter", forLoopAnswer.replace("String[] args", "String... number"), false],
-  ["counter redeclares main parameter with trailing brackets", forLoopAnswer.replace("String[] args", "String number[]"), false],
-  ["main varargs with a distinct counter", forLoopAnswer.replace("String[] args", "String... values"), true],
-  ["main parameter with trailing brackets and a distinct counter", forLoopAnswer.replace("String[] args", "String values[]"), true],
-  ["filtering even numbers", main("for (int i = 1; i <= 10; i++) { if (i % 2 == 0) { System.out.println(i); } }"), true],
-  ["doubling the counter", main("for (int i = 1; i <= 5; ++i) System.out.println(i * 2);"), true]
-];
-const failedForLoopChecks = forLoopChecks.filter(([, source, expected]) => gradeJavaLesson(forLoopLesson, source).ok !== expected);
-if (failedForLoopChecks.length) {
-  throw new Error("Unexpected for-loop grades: " + failedForLoopChecks.map(([name]) => name).join(", "));
-}
-
 const previewChecks = [
   [main('System.out.println(3 + 4);'), "7\n"],
   [main('String name = "Ada"; System.out.println(name + ": " + 3 + 4);'), "Ada: 34\n"],
@@ -243,4 +224,4 @@ if (failedPreviewLimits.length) {
   throw new Error("Unexpected preview limits: " + failedPreviewLimits.map(([name]) => name).join(", "));
 }
 
-console.log("Reference answers, starter templates, for-loop grading, and preview checks passed.");
+console.log("Course structure, runtime sample definitions, and preview checks passed.");

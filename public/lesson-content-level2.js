@@ -1,6 +1,14 @@
 window.LESSON_CONTENT_LEVEL2 = [
   {
     id: "level2-if-else",
+    revisedTask: true,
+    practiceHint: "先判断 30，再判断 15。反过来写，30 会先被 >= 15 的分支接住。",
+    runCases: [
+      {"label": "舒适区间", "stdin": "22", "expectedOutput": "天气舒适"},
+      {"label": "炎热边界", "stdin": "30", "expectedOutput": "天气炎热"},
+      {"label": "舒适下界", "stdin": "15", "expectedOutput": "天气舒适"},
+      {"label": "低于边界", "stdin": "14", "expectedOutput": "注意保暖"}
+    ],
     title: "if-else 条件分支",
     subtitle: "让程序根据条件走不同路线",
     intro: [
@@ -29,17 +37,23 @@ window.LESSON_CONTENT_LEVEL2 = [
         }
     }
 }`,
-    task: "补全程序：根据变量 temperature 的值输出天气提示。temperature 大于等于 30 时输出“天气炎热”；大于等于 15 且小于 30 时输出“天气舒适”；低于 15 时输出“注意保暖”。",
-    starterCode: `public class Main {
+    task: "从标准输入读一个整数温度。30 及以上输出「天气炎热」，15 到 29 输出「天气舒适」，低于 15 输出「注意保暖」。只输出一行。",
+    starterCode: `import java.util.Scanner;
+
+public class Main {
     public static void main(String[] args) {
-        int temperature = 22;
+        Scanner input = new Scanner(System.in);
+        int temperature = input.nextInt();
 
         // TODO: 使用 if、else if、else 完成判断
     }
 }`,
-    answerCode: `public class Main {
+    answerCode: `import java.util.Scanner;
+
+public class Main {
     public static void main(String[] args) {
-        int temperature = 22;
+        Scanner input = new Scanner(System.in);
+        int temperature = input.nextInt();
 
         if (temperature >= 30) {
             System.out.println("天气炎热");
@@ -76,6 +90,14 @@ window.LESSON_CONTENT_LEVEL2 = [
   },
   {
     id: "level2-switch-expression",
+    revisedTask: true,
+    practiceHint: "用 default 处理未知等级，赋值语句右花括号后还有分号。",
+    runCases: [
+      {"label": "白银", "stdin": "2", "expectedOutput": "白银会员"},
+      {"label": "青铜", "stdin": "1", "expectedOutput": "青铜会员"},
+      {"label": "黄金", "stdin": "3", "expectedOutput": "黄金会员"},
+      {"label": "未知等级", "stdin": "8", "expectedOutput": "普通访客"}
+    ],
     title: "switch 表达式",
     subtitle: "把固定选项的多分支写得更清楚",
     intro: [
@@ -104,10 +126,13 @@ window.LESSON_CONTENT_LEVEL2 = [
         System.out.println(message);
     }
 }`,
-    task: "补全程序：根据变量 level 的值生成会员名称。level 为 1 输出“青铜会员”；level 为 2 输出“白银会员”；level 为 3 输出“黄金会员”；其他值输出“普通访客”。",
-    starterCode: `public class Main {
+    task: "从标准输入读一个整数会员等级。用 switch 表达式将 1、2、3 分别转成青铜会员、白银会员、黄金会员，其他输入输出普通访客。",
+    starterCode: `import java.util.Scanner;
+
+public class Main {
     public static void main(String[] args) {
-        int level = 2;
+        Scanner input = new Scanner(System.in);
+        int level = input.nextInt();
 
         String title = switch (level) {
             // TODO: 在这里补全 case
@@ -116,9 +141,12 @@ window.LESSON_CONTENT_LEVEL2 = [
         System.out.println(title);
     }
 }`,
-    answerCode: `public class Main {
+    answerCode: `import java.util.Scanner;
+
+public class Main {
     public static void main(String[] args) {
-        int level = 2;
+        Scanner input = new Scanner(System.in);
+        int level = input.nextInt();
 
         String title = switch (level) {
             case 1 -> "青铜会员";
@@ -156,6 +184,14 @@ window.LESSON_CONTENT_LEVEL2 = [
   },
   {
     id: "level2-while-loop",
+    revisedTask: true,
+    practiceHint: "先手算 n = 1。循环如果用了 < n，最后一个数会被漏掉。",
+    runCases: [
+      {"label": "包含最后一个数", "stdin": "5", "expectedOutput": "总和: 15"},
+      {"label": "空循环", "stdin": "0", "expectedOutput": "总和: 0"},
+      {"label": "一次循环", "stdin": "1", "expectedOutput": "总和: 1"},
+      {"label": "换一个上限", "stdin": "8", "expectedOutput": "总和: 36"}
+    ],
     title: "while 循环",
     subtitle: "条件成立时重复执行",
     intro: [
@@ -181,23 +217,31 @@ window.LESSON_CONTENT_LEVEL2 = [
         }
     }
 }`,
-    task: "补全程序：使用 while 循环计算 1 到 5 的总和，并输出“总和: 15”。",
-    starterCode: `public class Main {
+    task: "读取整数 n（0 到 1000），用 while 计算 1 到 n 的总和，输出「总和: 」和计算结果。n 为 0 时总和为 0。",
+    starterCode: `import java.util.Scanner;
+
+public class Main {
     public static void main(String[] args) {
+        Scanner input = new Scanner(System.in);
+        int limit = input.nextInt();
         int number = 1;
         int sum = 0;
 
-        // TODO: 使用 while 循环累加 1 到 5
+        // TODO: 使用 while 循环累加 1 到 limit
 
         System.out.println("总和: " + sum);
     }
 }`,
-    answerCode: `public class Main {
+    answerCode: `import java.util.Scanner;
+
+public class Main {
     public static void main(String[] args) {
+        Scanner input = new Scanner(System.in);
+        int limit = input.nextInt();
         int number = 1;
         int sum = 0;
 
-        while (number <= 5) {
+        while (number <= limit) {
             sum += number;
             number++;
         }
@@ -207,10 +251,10 @@ window.LESSON_CONTENT_LEVEL2 = [
 }`,
     checks: [
       "是否使用 while 循环，而不是手动写 5 次加法。",
-      "循环条件是否能覆盖数字 1、2、3、4、5。",
+      "循环条件是否覆盖 1 到 n，n 为 0 时是否跳过循环。",
       "sum 是否在循环中累加 number。",
       "number 是否在循环中更新，避免死循环。",
-      "最终输出是否为“总和: 15”。"
+      "输入 5 时输出是否为“总和: 15”。"
     ],
     commonMistakes: [
       "忘记 number++，导致 while 条件一直成立。",
@@ -231,6 +275,10 @@ window.LESSON_CONTENT_LEVEL2 = [
   },
   {
     id: "level2-for-loop",
+    practiceHint: "确认终点 10 有被打印。先在纸上写出循环变量每次的值。",
+    runCases: [
+      {"label": "每行一个偶数", "stdin": "", "expectedOutput": "2\n4\n6\n8\n10"}
+    ],
     title: "for 循环",
     subtitle: "固定次数的重复更紧凑",
     intro: [
@@ -253,7 +301,7 @@ window.LESSON_CONTENT_LEVEL2 = [
         }
     }
 }`,
-    task: "补全程序：使用 for 循环输出 2、4、6、8、10，每个数字单独一行。",
+    task: "用 for 输出 2、4、6、8、10，每行一个数。可以直接按步长加 2，也可以在循环里筛偶数。",
     starterCode: `public class Main {
     public static void main(String[] args) {
         // TODO: 使用 for 循环输出 2 到 10 之间的偶数
@@ -292,6 +340,10 @@ window.LESSON_CONTENT_LEVEL2 = [
   },
   {
     id: "level2-break-continue",
+    practiceHint: "先检查是否该结束，再决定当前这一轮要不要跳过。",
+    runCases: [
+      {"label": "跳过奇数并提前停止", "stdin": "", "expectedOutput": "2\n4\n6"}
+    ],
     title: "循环的中断与继续",
     subtitle: "提前结束或跳过本轮循环",
     intro: [
@@ -322,7 +374,7 @@ window.LESSON_CONTENT_LEVEL2 = [
         }
     }
 }`,
-    task: "补全程序：遍历 1 到 10。跳过所有奇数，只输出偶数；当数字大于 6 时停止循环。最终应输出 2、4、6。",
+    task: "遍历 1 到 10。用 continue 跳过奇数，遇到大于 6 的数就用 break 结束。每行打印一个保留下来的数。",
     starterCode: `public class Main {
     public static void main(String[] args) {
         for (int number = 1; number <= 10; number++) {
@@ -375,6 +427,10 @@ window.LESSON_CONTENT_LEVEL2 = [
   },
   {
     id: "level2-method-basics",
+    practiceHint: "把打印移进方法，再从 main 调用。方法体和方法调用在不同位置。",
+    runCases: [
+      {"label": "调用方法输出欢迎语", "stdin": "", "expectedOutput": "欢迎进入方法世界"}
+    ],
     title: "方法入门",
     subtitle: "把一段代码打包成可复用动作",
     intro: [
@@ -401,7 +457,7 @@ window.LESSON_CONTENT_LEVEL2 = [
         System.out.println("----------");
     }
 }`,
-    task: "补全程序：定义一个名为 printWelcome 的方法，在方法中输出“欢迎进入方法世界”，并在 main 方法中调用它。",
+    task: "声明一个不接收参数、没有返回值的方法，在里面打印样例中的欢迎语。让 main 调用它一次。",
     starterCode: `public class Main {
     public static void main(String[] args) {
         // TODO: 调用 printWelcome 方法
@@ -444,6 +500,13 @@ window.LESSON_CONTENT_LEVEL2 = [
   },
   {
     id: "level2-parameters-return-values",
+    revisedTask: true,
+    practiceHint: "计算方法只负责 return，不在里面打印。试一下负数和 0。",
+    runCases: [
+      {"label": "普通输入", "stdin": "7", "expectedOutput": "翻倍后: 14"},
+      {"label": "负数", "stdin": "-4", "expectedOutput": "翻倍后: -8"},
+      {"label": "零", "stdin": "0", "expectedOutput": "翻倍后: 0"}
+    ],
     title: "参数与返回值",
     subtitle: "给方法输入数据，让方法交回结果",
     intro: [
@@ -469,17 +532,25 @@ window.LESSON_CONTENT_LEVEL2 = [
         return a + b;
     }
 }`,
-    task: "补全程序：定义方法 doubleNumber，接收一个 int 参数，返回它的 2 倍。在 main 中调用 doubleNumber(7)，输出“翻倍后: 14”。",
-    starterCode: `public class Main {
+    task: "从标准输入读一个整数（-1000 到 1000），用接收 int、返回 int 的方法计算它的两倍。main 输出样例格式的一行。",
+    starterCode: `import java.util.Scanner;
+
+public class Main {
     public static void main(String[] args) {
-        // TODO: 调用 doubleNumber(7)，并输出结果
+        Scanner input = new Scanner(System.in);
+        int number = input.nextInt();
+        // TODO: 调用计算方法并输出结果。
     }
 
     // TODO: 定义 doubleNumber 方法
 }`,
-    answerCode: `public class Main {
+    answerCode: `import java.util.Scanner;
+
+public class Main {
     public static void main(String[] args) {
-        int result = doubleNumber(7);
+        Scanner input = new Scanner(System.in);
+        int number = input.nextInt();
+        int result = doubleNumber(number);
         System.out.println("翻倍后: " + result);
     }
 
@@ -491,8 +562,8 @@ window.LESSON_CONTENT_LEVEL2 = [
       "doubleNumber 是否接收一个 int 参数。",
       "doubleNumber 的返回类型是否为 int。",
       "方法内部是否使用 return number * 2。",
-      "main 中是否调用 doubleNumber(7)。",
-      "最终输出是否为“翻倍后: 14”。"
+      "main 是否用读到的值调用计算方法。",
+      "输入 7 时是否输出“翻倍后: 14”。"
     ],
     commonMistakes: [
       "把方法返回类型写成 void，却又想返回计算结果。",
@@ -513,76 +584,51 @@ window.LESSON_CONTENT_LEVEL2 = [
   },
   {
     id: "level2-recursion-intro",
-    title: "递归初识",
+    revisedTask: true,
+    practiceHint: "先读取一条并正确判断，再把读取和判断放进循环。用一个方法判断是否及格，便于单独检查 59 和 60。",
+    runCases: [
+      {"label": "临界值", "stdin": "4\n59 60 0 85", "expectedOutput": "成绩条数：4\n及格人数：2"},
+      {"label": "空成绩单", "stdin": "0", "expectedOutput": "成绩条数：0\n及格人数：0"},
+      {"label": "全部及格", "stdin": "3\n60 85 100", "expectedOutput": "成绩条数：3\n及格人数：3"},
+      {"label": "全部未及格", "stdin": "2\n0 59", "expectedOutput": "成绩条数：2\n及格人数：0"}
+    ],
+    title: "独立练习：成绩汇总",
     subtitle: "方法在更小的问题上调用自己",
-    intro: [
-      "递归指的是一个方法在执行过程中调用自己。它常用于问题可以拆成“当前一步 + 更小的同类问题”的场景，例如阶乘、倒计时、目录遍历、树形结构处理。",
-      "递归必须有停止条件，也叫基线条件。没有停止条件，方法会一直调用自己，直到调用栈耗尽并报错。",
-      "理解递归时，不要急着在脑中展开所有层。先问两个问题：什么时候停？每次调用时，问题有没有变小？这两个问题清楚了，递归就会稳很多。"
-    ],
-    syntax: [
-      "递归方法内部会调用自己，例如 countdown(n - 1)。",
-      "先写停止条件：if (n <= 0) { return; }。",
-      "再写当前层要做的事，例如打印 n 或计算 n * factorial(n - 1)。",
-      "每次递归调用都要让参数向停止条件靠近。",
-      "有返回值的递归通常把当前值和下一层结果组合起来。",
-      "递归适合表达层级结构，但简单计数问题用循环也很自然。"
-    ],
-    exampleCode: `public class Main {
-    public static void main(String[] args) {
-        countdown(3);
-    }
+    intro: ["先让程序读一条成绩并能判定及格，再把动作放进循环。用几组输入验证边界。"],
+    syntax: ["先读条数，然后每轮读取一个成绩。", "把是否及格抽成方法，就能分别检查 59 和 60。"],
+    exampleCode: `static boolean isPositive(int value) {
+    return value > 0;
+}`,
+    task: "从空白 main 写成绩汇总。先读成绩条数 n（0 到 100），再读 n 个 0 到 100 的成绩。输出有效条数和及格人数，各占一行。60 分也及格。",
+    starterCode: `import java.util.Scanner;
 
-    static void countdown(int number) {
-        if (number <= 0) {
-            System.out.println("开始");
-            return;
+public class Main {
+    public static void main(String[] args) {
+    }
+}`,
+    answerCode: `import java.util.Scanner;
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner input = new Scanner(System.in);
+        int count = input.nextInt();
+        int passing = 0;
+        for (int i = 0; i < count; i++) {
+            if (isPassing(input.nextInt())) {
+                passing++;
+            }
         }
+        System.out.println("成绩条数：" + count);
+        System.out.println("及格人数：" + passing);
+    }
 
-        System.out.println(number);
-        countdown(number - 1);
+    static boolean isPassing(int score) {
+        return score >= 60;
     }
 }`,
-    task: "补全程序：使用递归计算 5 的阶乘。factorial(5) 应返回 120，并输出“5! = 120”。提示：1 的阶乘是 1，n 的阶乘是 n * factorial(n - 1)。",
-    starterCode: `public class Main {
-    public static void main(String[] args) {
-        int result = factorial(5);
-        System.out.println("5! = " + result);
-    }
-
-    static int factorial(int n) {
-        // TODO: 写出停止条件
-
-        // TODO: 返回 n * factorial(n - 1)
-    }
-}`,
-    answerCode: `public class Main {
-    public static void main(String[] args) {
-        int result = factorial(5);
-        System.out.println("5! = " + result);
-    }
-
-    static int factorial(int n) {
-        if (n <= 1) {
-            return 1;
-        }
-
-        return n * factorial(n - 1);
-    }
-}`,
-    checks: [
-      "factorial 是否返回 int。",
-      "是否写了 n <= 1 的停止条件。",
-      "停止条件是否返回 1。",
-      "递归调用是否使用 factorial(n - 1)，让问题变小。",
-      "最终输出是否为“5! = 120”。"
-    ],
-    commonMistakes: [
-      "没有停止条件，导致无限递归。",
-      "递归时写成 factorial(n)，参数没有变化。",
-      "停止条件返回 0，导致阶乘结果总是被乘成 0。",
-      "把 return n * factorial(n - 1) 写在 if 停止条件之前，使停止条件永远没有机会执行。"
-    ],
+    checks: ["60 分算及格。", "空成绩单的及格人数为 0。"],
+    commonMistakes: ["用 > 60 会漏掉 60 分。"],
+    extra: "选学递归：方法可以调用自身。以阶乘为例，0! 和 1! 都是 1。较大的 n 可通过 n * factorial(n - 1) 缩小问题。这个写法适用于非负整数，int 只够容纳 0! 到 12!。",
     sources: [
       {
         title: "Oracle Java Tutorials: Defining Methods",

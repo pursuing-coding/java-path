@@ -1,6 +1,10 @@
 window.LESSON_CONTENT_LEVEL3 = [
   {
     id: "level3-1-arrays-intro",
+    practiceHint: "循环上限用 steps.length，不把 5 写死在循环条件里。",
+    runCases: [
+      {"label": "五天步数", "stdin": "", "expectedOutput": "总步数：34900\n平均步数：6980"}
+    ],
     title: "数组入门",
     subtitle: "用下标管理一组同类型数据",
     intro: [
@@ -31,7 +35,7 @@ window.LESSON_CONTENT_LEVEL3 = [
         System.out.println("平均分：" + total / scores.length);
     }
 }`,
-    task: "补全程序：数组 steps 保存 5 天步数。请用循环计算总步数和平均步数，并输出两行：总步数：34900、平均步数：6980。",
+    task: "遍历模板中的步数数组，输出总步数和平均步数。平均步数用整数除法，按样例各打印一行。",
     starterCode: `public class Main {
     public static void main(String[] args) {
         int[] steps = {5200, 6800, 7500, 6100, 9300};
@@ -92,6 +96,10 @@ window.LESSON_CONTENT_LEVEL3 = [
   },
   {
     id: "level3-2-two-dimensional-arrays",
+    practiceHint: "每一周开始时把总和清零，分母使用当前这一行的长度。",
+    runCases: [
+      {"label": "分别统计两周", "stdin": "", "expectedOutput": "第1周平均温度：19\n第2周平均温度：23"}
+    ],
     title: "二维数组",
     subtitle: "用行和列表示表格数据",
     intro: [
@@ -127,7 +135,7 @@ window.LESSON_CONTENT_LEVEL3 = [
         System.out.println("可选座位：" + available);
     }
 }`,
-    task: "补全程序：temperatures 保存两周每天的温度。请分别计算每一周的平均温度，并输出第1周平均温度：19 和 第2周平均温度：23。",
+    task: "用双层循环，分别计算模板里两周的整数平均温度。每周输出一行，周数从 1 开始。",
     starterCode: `public class Main {
     public static void main(String[] args) {
         int[][] temperatures = {
@@ -187,6 +195,10 @@ window.LESSON_CONTENT_LEVEL3 = [
   },
   {
     id: "level3-3-list-intro",
+    practiceHint: "第二项的下标是 1。删除第一项后，后面的元素会往前移。",
+    runCases: [
+      {"label": "修改后的购物清单", "stdin": "", "expectedOutput": "清单数量：2\n全麦面包\n鸡蛋"}
+    ],
     title: "List 入门",
     subtitle: "会按顺序增长的列表",
     intro: [
@@ -220,7 +232,7 @@ public class Main {
         System.out.println(cities);
     }
 }`,
-    task: "补全程序：创建一个购物清单，依次加入 牛奶、面包、鸡蛋；把第二项改成 全麦面包；删除第一项；最后输出清单数量和剩余每一项。",
+    task: "依次把牛奶、面包和鸡蛋放进 List，把第二项改成全麦面包，删除第一项。先输出剩余数量，再按列表顺序每行输出一项。",
     starterCode: `import java.util.ArrayList;
 import java.util.List;
 
@@ -290,6 +302,10 @@ public class Main {
   },
   {
     id: "level3-4-set-dedup",
+    practiceHint: "LinkedHashSet 会保留加入顺序。重复加入同一个姓名不会增加集合长度。",
+    runCases: [
+      {"label": "保留首次报名顺序", "stdin": "", "expectedOutput": "有效报名人数：4\n小林\n小王\n小赵\n小陈"}
+    ],
     title: "Set 去重集合",
     subtitle: "只保留不重复的元素",
     intro: [
@@ -321,7 +337,7 @@ public class Main {
         System.out.println("是否包含 Java：" + tags.contains("Java"));
     }
 }`,
-    task: "补全程序：signups 中有重复报名姓名。请使用 Set 去重，并按首次出现的顺序输出有效报名人数和每个姓名。",
+    task: "使用 Set 对模板中的报名名单去重。先输出有效人数，再按首次出现的顺序逐行输出姓名。",
     starterCode: `import java.util.LinkedHashSet;
 import java.util.Set;
 
@@ -388,6 +404,10 @@ public class Main {
   },
   {
     id: "level3-5-map-intro",
+    practiceHint: "给香蕉补货会修改同一个键的值。仅查询缺货的梨时，无需把梨加进库存表。",
+    runCases: [
+      {"label": "更新和查询默认值", "stdin": "", "expectedOutput": "香蕉库存：7\n梨库存：0\n商品种类：3"}
+    ],
     title: "Map 入门",
     subtitle: "用键找到对应的值",
     intro: [
@@ -420,7 +440,7 @@ public class Main {
         System.out.println("记录数量：" + scores.size());
     }
 }`,
-    task: "补全程序：用 Map 保存库存。苹果 8 个，香蕉 5 个，橙子 3 个；香蕉补货 2 个；查询梨时没有记录就按 0 处理。输出香蕉库存、梨库存和商品种类。",
+    task: "用 Map 保存库存。苹果 8 个，香蕉 5 个，橙子 3 个。给香蕉补货 2 个，查询梨时用默认值 0。按样例打印三行。",
     starterCode: `import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -488,6 +508,14 @@ public class Main {
   },
   {
     id: "level3-6-iteration-traversal",
+    revisedTask: true,
+    practiceHint: "用 iterator.remove 删除当前元素。计算平均值前先判断列表是否为空，60 分应留下。",
+    runCases: [
+      {"label": "混合成绩", "stdin": "88 42 76 94 58 70", "expectedOutput": "通过人数：4\n通过平均分：82"},
+      {"label": "全部未通过", "stdin": "20 42 58", "expectedOutput": "通过人数：0\n通过平均分：无"},
+      {"label": "空输入", "stdin": "", "expectedOutput": "通过人数：0\n通过平均分：无"},
+      {"label": "及格边界", "stdin": "59 60 78", "expectedOutput": "通过人数：2\n通过平均分：69"}
+    ],
     title: "迭代与遍历",
     subtitle: "稳定地访问集合里的每个元素",
     intro: [
@@ -526,15 +554,19 @@ public class Main {
         }
     }
 }`,
-    task: "补全程序：scores 中低于 60 的分数不通过。请用 Iterator 安全删除不通过分数，再计算通过人数和通过平均分。期望输出通过人数：4 和 通过平均分：82。",
+    task: "从标准输入读到结束，输入为用空白分隔的合法整数成绩。把成绩存进 List，用 Iterator 删除低于 60 的成绩，输出通过人数和整数平均分。没人通过时，平均分输出「无」。",
     starterCode: `import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Scanner;
 
 public class Main {
     public static void main(String[] args) {
-        List<Integer> scores = new ArrayList<>(Arrays.asList(88, 42, 76, 94, 58, 70));
+        Scanner input = new Scanner(System.in);
+        List<Integer> scores = new ArrayList<>();
+        while (input.hasNextInt()) {
+            scores.add(input.nextInt());
+        }
 
         Iterator<Integer> iterator = scores.iterator();
         // TODO: 使用 Iterator 删除低于 60 的分数
@@ -547,13 +579,17 @@ public class Main {
     }
 }`,
     answerCode: `import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Scanner;
 
 public class Main {
     public static void main(String[] args) {
-        List<Integer> scores = new ArrayList<>(Arrays.asList(88, 42, 76, 94, 58, 70));
+        Scanner input = new Scanner(System.in);
+        List<Integer> scores = new ArrayList<>();
+        while (input.hasNextInt()) {
+            scores.add(input.nextInt());
+        }
 
         Iterator<Integer> iterator = scores.iterator();
         while (iterator.hasNext()) {
@@ -569,7 +605,7 @@ public class Main {
         }
 
         System.out.println("通过人数：" + scores.size());
-        System.out.println("通过平均分：" + total / scores.size());
+        System.out.println("通过平均分：" + (scores.isEmpty() ? "无" : total / scores.size()));
     }
 }`,
     checks: [
@@ -577,8 +613,8 @@ public class Main {
       "是否在 while 循环中先判断 hasNext 再调用 next。",
       "是否用 iterator.remove() 删除低于 60 的分数。",
       "是否没有在增强 for 中直接调用 scores.remove。",
-      "通过人数是否输出 4。",
-      "通过平均分是否输出 82。"
+      "混合成绩中通过人数是否输出 4。",
+      "无人及格与空输入时是否输出「通过平均分：无」。"
     ],
     commonMistakes: [
       "在增强 for 里写 scores.remove(score)，容易触发 ConcurrentModificationException。",
@@ -604,6 +640,10 @@ public class Main {
   },
   {
     id: "level3-7-sorting-comparator",
+    practiceHint: "先比较长度，再比较文本。试着检查 Ada、Amy、Mia 三个同长度的名字。",
+    runCases: [
+      {"label": "同长度按名称排序", "stdin": "", "expectedOutput": "Bo\nAda\nAmy\nMia\nChris\nAlexander"}
+    ],
     title: "排序与比较器",
     subtitle: "告诉 Java 谁应该排在前面",
     intro: [
@@ -638,7 +678,7 @@ public class Main {
         }
     }
 }`,
-    task: "补全程序：把 names 按名字长度从短到长排序；长度相同时按自然顺序排序。期望输出顺序是 Bo、Ada、Amy、Mia、Chris、Alexander。",
+    task: "按姓名长度从短到长排列模板中的名单。长度相同时按自然顺序比较。每行输出一个名字。",
     starterCode: `import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -705,99 +745,56 @@ public class Main {
   },
   {
     id: "level3-8-safe-read-boundaries",
-    title: "安全读取与边界",
-    subtitle: "先检查，再访问",
-    intro: [
-      "很多程序错误不是因为逻辑很难，而是因为访问数据前没有检查边界。数组下标越界、List 下标越界、输入不是数字，都是常见问题。",
-      "安全读取的核心顺序是先判断，再读取。比如访问数组前先确认 index >= 0 && index < array.length，读取整数前先确认 scanner.hasNextInt()。",
-      "用户看到的编号常常从 1 开始，但 Java 下标从 0 开始。把用户编号转成下标时，通常要减 1，并且先检查编号是否在 1 到 length 之间。",
-      "边界判断要写清楚，不要靠异常控制正常流程。异常适合处理意外情况，普通的输入合法性检查应该用 if 主动完成。"
+    revisedTask: true,
+    practiceHint: "先让一条合法输入跑通，再检查边界。遇到非整数时要读掉这个词，下一轮才会继续。",
+    runCases: [
+      {"label": "正常点单", "stdin": "2 3", "expectedOutput": "选择：面条\n选择：饺子\n点单数：2"},
+      {"label": "越界与非整数", "stdin": "0 abc 4 1", "expectedOutput": "没有这个选项\n请输入数字编号\n没有这个选项\n选择：米饭\n点单数：1"},
+      {"label": "重复点单", "stdin": "3 3", "expectedOutput": "选择：饺子\n选择：饺子\n点单数：2"},
+      {"label": "没有输入", "stdin": "", "expectedOutput": "点单数：0"}
     ],
-    syntax: [
-      "数组安全下标：if (index >= 0 && index < items.length) { ... }。",
-      "List 安全下标：if (index >= 0 && index < list.size()) { ... }。",
-      "Scanner 读取整数前可用 hasNextInt() 判断下一个内容能否转成 int。",
-      "用户编号 number 转数组下标时通常使用 number - 1。",
-      "范围判断推荐写成 number >= 1 && number <= menu.length，边界一眼可见。",
-      "越界访问数组会抛出 ArrayIndexOutOfBoundsException，越界访问 List 通常会抛出 IndexOutOfBoundsException。"
-    ],
-    exampleCode: `import java.util.Scanner;
-
-public class Main {
-    public static void main(String[] args) {
-        String input = "3";
-        String[] fruits = {"苹果", "香蕉", "橙子"};
-        Scanner scanner = new Scanner(input);
-
-        if (scanner.hasNextInt()) {
-            int number = scanner.nextInt();
-
-            if (number >= 1 && number <= fruits.length) {
-                System.out.println("你选择了：" + fruits[number - 1]);
-            } else {
-                System.out.println("编号超出范围");
-            }
-        } else {
-            System.out.println("请输入数字编号");
-        }
-
-        scanner.close();
-    }
+    title: "独立练习：菜单点单",
+    subtitle: "用数组和循环处理连续输入",
+    intro: ["每次处理一个编号，先检查输入，再访问菜单。只有选到已有菜名才增加点单数。"],
+    syntax: ["hasNext 判断是否还有内容。", "hasNextInt 检查下一项能否读取为整数。", "遇到非整数时，先用 next 消费这一项。", "用户编号从 1 开始，数组下标从 0 开始。"],
+    exampleCode: `String[] fruit = {"苹果", "香蕉"};
+int number = 2;
+if (number >= 1 && number <= fruit.length) {
+    System.out.println(fruit[number - 1]);
 }`,
-    task: "补全程序：从 input 中读取菜单编号。编号从 1 开始；不是整数时输出 请输入数字编号；编号超出范围时输出 没有这个选项；合法时输出 选择：加上对应菜名。",
+    task: "从空白 main 写电子菜单。菜单的 1、2、3 分别是米饭、面条、饺子。按顺序读取所有以空白分隔的编号。有效就输出「选择：菜名」，越界输出「没有这个选项」，非整数输出「请输入数字编号」。末尾输出「点单数：」和有效次数，空输入时为 0。",
     starterCode: `import java.util.Scanner;
 
 public class Main {
     public static void main(String[] args) {
-        String input = "2";
-        String[] menu = {"米饭", "面条", "饺子"};
-        Scanner scanner = new Scanner(input);
-
-        // TODO: 先判断输入是不是整数
-        // TODO: 再判断编号是否在菜单范围内
-        // TODO: 最后安全读取数组元素
-
-        scanner.close();
     }
 }`,
     answerCode: `import java.util.Scanner;
 
 public class Main {
     public static void main(String[] args) {
-        String input = "2";
+        Scanner input = new Scanner(System.in);
         String[] menu = {"米饭", "面条", "饺子"};
-        Scanner scanner = new Scanner(input);
-
-        if (scanner.hasNextInt()) {
-            int number = scanner.nextInt();
-
-            if (number >= 1 && number <= menu.length) {
-                System.out.println("选择：" + menu[number - 1]);
-            } else {
-                System.out.println("没有这个选项");
+        int orders = 0;
+        while (input.hasNext()) {
+            if (!input.hasNextInt()) {
+                input.next();
+                System.out.println("请输入数字编号");
+                continue;
             }
-        } else {
-            System.out.println("请输入数字编号");
+            int number = input.nextInt();
+            if (number < 1 || number > menu.length) {
+                System.out.println("没有这个选项");
+                continue;
+            }
+            System.out.println("选择：" + menu[number - 1]);
+            orders++;
         }
-
-        scanner.close();
+        System.out.println("点单数：" + orders);
     }
 }`,
-    checks: [
-      "是否使用 Scanner 读取 input。",
-      "是否先使用 hasNextInt 判断输入能否作为整数读取。",
-      "是否检查 number >= 1 && number <= menu.length。",
-      "访问数组时是否使用 menu[number - 1]。",
-      "input 为 2 时是否输出 选择：面条。",
-      "是否为非数字和越界编号分别准备不同提示。"
-    ],
-    commonMistakes: [
-      "直接 nextInt，不判断 hasNextInt，输入不是数字时会出错。",
-      "把用户编号 1 当成数组下标 1，导致选择第二项而不是第一项。",
-      "边界条件写成 number < menu.length，编号等于最后一项时被误判为越界。",
-      "检查了范围却仍然使用 menu[number]，忘记把编号减 1。",
-      "用 try-catch 包住所有问题，却没有给用户明确的输入提示。"
-    ],
+    checks: ["编号 1 和 3 都能正常点单。", "非法输入不会使后续有效编号被漏掉。", "没有点单时总数为 0。"],
+    commonMistakes: ["忘记消费非数字会让循环停在同一个输入上。", "先检查再减一取下标。"],
     sources: [
       {
         title: "Oracle JDK 26 API: Scanner",

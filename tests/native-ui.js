@@ -19,6 +19,14 @@ const scannerEcho =
   "    }\n" +
   "}";
 
+async function chooseLesson(page, index) {
+  const catalog = page.locator("#catalogToggle");
+  if (await catalog.visible() && (await catalog.attribute("aria-expanded")) === "false") {
+    await catalog.click();
+  }
+  await page.locator(".level-item").nth(index).click();
+}
+
 async function hasHorizontalOverflow(page) {
   return page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 2);
 }
@@ -35,7 +43,7 @@ suite(test => {
     await check(() => page.locator(".level-item").nth(2).attribute("aria-label"), /完成前一关后解锁/);
 
     await page.locator("#submitTask").click();
-    await check(() => page.locator("#runMeta").text(), "task-needs-work");
+    await check(() => page.locator("#runMeta").text(), /^output-mismatch\b/);
     await check(() => page.locator("#progressText").text(), "0/104 关");
 
     await page.locator("#codeEditor").fill(passingHelloWorld);
@@ -85,14 +93,15 @@ suite(test => {
     await check(() => page.locator("#codeEditor").value(), /输出源码文件名/);
 
     await page.locator("#codeEditor").fill(secondLessonDraft);
-    await page.locator(".level-item").nth(0).click();
+    await chooseLesson(page, 0);
     await check(() => page.locator("#codeEditor").value(), passingHelloWorld);
 
-    await page.locator(".level-item").nth(1).click();
+    await chooseLesson(page, 1);
     await check(() => page.locator("#codeEditor").value(), secondLessonDraft);
 
-    const draftIds = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("java-path-drafts-v1")).drafts));
-    assert.deepEqual(draftIds, ["level1-1-hello-java", "level1-2-how-java-runs"]);
+    await check(() => page.evaluate(() =>
+      Object.keys(JSON.parse(localStorage.getItem("java-path-drafts-v2"))?.drafts ?? {}).sort()
+    ), ["level1-1-hello-java", "level1-2-how-java-runs"]);
 
     page.confirm( async (dialog) => {
       await dialog.accept();
@@ -101,8 +110,7 @@ suite(test => {
     await check(() => page.locator("#codeEditor").value(), /public class Main/);
     await check(() => page.locator("#progressText").text(), "0/104 关");
     await check(() => page.locator("#nextLesson").visible(), false);
-    const draftsAfterReset = await page.evaluate(() => localStorage.getItem("java-path-drafts-v1"));
-    assert.equal(draftsAfterReset, null);
+    await check(() => page.evaluate(() => JSON.parse(localStorage.getItem("java-path-drafts-v2"))?.drafts), {});
   });
 
   test("enables reset when only a draft exists", async ({ page }) => {
@@ -121,8 +129,7 @@ suite(test => {
     await check(() => page.locator("#codeEditor").value(), /public class Main/);
     await check(() => page.locator("#progressText").text(), "0/104 关");
     await check(() => page.locator("#resetProgress").enabled(), false);
-    const draftsAfterReset = await page.evaluate(() => localStorage.getItem("java-path-drafts-v1"));
-    assert.equal(draftsAfterReset, null);
+    await check(() => page.evaluate(() => JSON.parse(localStorage.getItem("java-path-drafts-v2"))?.drafts), {});
   });
 
   test("sends standard input to the runner without storing it", async ({ page }) => {
@@ -230,11 +237,11 @@ suite(test => {
     await check(() => page.locator("#answerDrawer").attribute("class"), /is-open/, "notMatch");
 
     await page.locator("#focusCode").click();
-    await check(() => page.locator("#focusModal").attribute("class"), /is-open/);
+    await check(() => page.evaluate(() => document.querySelector("#focusModal").matches(":modal")), true);
     await check(() => hasHorizontalOverflow(page), false);
 
     await page.locator("#closeFocus").click();
-    await check(() => page.locator("#focusModal").attribute("class"), /is-open/, "notMatch");
+    await check(() => page.evaluate(() => document.querySelector("#focusModal").matches(":modal")), false);
 
     await page.locator("#codeEditor").fill(passingHelloWorld);
     await page.locator("#runCode").click();
@@ -297,18 +304,19 @@ suite(test => {
     await check(() => page.locator("#progressText").text(), "0/104 关");
     await page.reload();
     await check(() => page.locator("#progressText").text(), "0/104 关");
-    assert.equal(await page.evaluate(() => localStorage.getItem("java-path-drafts-v1")), null);
+    await check(() => page.evaluate(() => JSON.parse(localStorage.getItem("java-path-drafts-v2"))?.drafts), {});
   });
 
   test("ignores a run response after switching lessons", async ({ page }) => {
     await page.locator("#codeEditor").fill(passingHelloWorld);
     await page.locator("#submitTask").click();
+    await check(() => page.locator("#progressText").text(), "1/104 关");
     let release;
     const oldRun = new Promise((resolve) => { release = resolve; });
     page.mockRun(() => oldRun);
     await page.locator("#runCode").click();
     await check(() => page.locator("#runMeta").text(), "运行中");
-    await page.locator(".level-item").nth(1).click();
+    await chooseLesson(page, 1);
     release({ status: "success", stdout: "stale result", durationMs: 20 });
     await check(() => page.locator("#consoleOutput").text(), "Loaded: 2.", "contains");
   });
@@ -318,8 +326,79 @@ suite(test => {
     await page.press("TAB");
     await check(() => page.evaluate(() => document.activeElement.id === "codeEditor"), false);
     await page.locator("#focusCode").click();
-    await check(() => page.evaluate(() => document.activeElement.id), "focusEditor");
+    await check(() => page.evaluate(() => document.activeElement.id), "codeEditor");
     await page.press("ESCAPE");
     await check(() => page.evaluate(() => document.activeElement.id), "focusCode");
+  });
+
+  test("retains editor selection and native undo after focus mode", async ({ page }) => {
+    await page.locator("#codeEditor").fill(passingHelloWorld);
+    await page.evaluate(() => {
+      window.ordinaryEditor = document.querySelector("#codeEditor");
+      window.ordinaryEditor.setSelectionRange(7, 12, "backward");
+    });
+    await page.locator("#focusCode").click();
+    await check(() => page.evaluate(() => {
+      const editor = document.querySelector("#focusModal:modal #codeEditor");
+      return [editor === window.ordinaryEditor, editor.selectionStart, editor.selectionEnd, editor.selectionDirection];
+    }), [true, 7, 12, "backward"]);
+    await page.evaluate(() => {
+      const editor = document.querySelector("#codeEditor");
+      editor.setSelectionRange(editor.value.length, editor.value.length);
+      document.execCommand("insertText", false, "\n// focus edit");
+    });
+    await page.locator("#closeFocus").click();
+    await page.evaluate(() => {
+      document.querySelector("#codeEditor").focus();
+      document.execCommand("undo");
+    });
+    await check(() => page.locator("#codeEditor").value(), passingHelloWorld);
+  });
+
+  test("aligns the 14 px caret across lines and restores the native caret for composition", async ({ page }) => {
+    await page.locator("#codeEditor").fill("Main\nMain\n");
+    await page.evaluate(() => {
+      const editor = document.querySelector("#codeEditor");
+      editor.focus();
+      editor.setSelectionRange(4, 4);
+    });
+    const position = () => page.evaluate(() => {
+      const caret = document.querySelector(".editor-caret");
+      const editor = document.querySelector("#codeEditor");
+      return caret.hidden ? null : {
+        height: caret.getBoundingClientRect().height,
+        top: parseFloat(caret.style.top),
+        lineHeight: parseFloat(getComputedStyle(editor).lineHeight)
+      };
+    });
+    await check(async () => (await position())?.height, 14);
+    const first = await position();
+    await page.evaluate(() => {
+      document.querySelector("#codeEditor").setSelectionRange(9, 9);
+    });
+    await check(async () => Math.round((await position())?.top - first.top), first.lineHeight);
+    await page.evaluate(() => {
+      const editor = document.querySelector("#codeEditor");
+      editor.dispatchEvent(new CompositionEvent("compositionstart"));
+    });
+    await check(position, null);
+    await page.evaluate(() => {
+      const editor = document.querySelector("#codeEditor");
+      editor.dispatchEvent(new CompositionEvent("compositionend"));
+    });
+    await check(async () => (await position())?.height, 14);
+  });
+
+  test("rejects non-compiling submissions and locates the compiler line", async ({ page }) => {
+    const broken = passingHelloWorld.replace("\n}", "\n    static void unused() {\n        unknownMethod();\n    }\n}");
+    await page.locator("#codeEditor").fill(broken);
+    await page.locator("#submitTask").click();
+    await check(() => page.locator("#locateError").text(), "定位第 6 行");
+    await page.locator("#locateError").click();
+    await check(() => page.evaluate(() => {
+      const editor = document.activeElement;
+      return editor.value.slice(editor.selectionStart, editor.selectionEnd).trim();
+    }), "unknownMethod();");
+    await check(() => page.locator("#progressText").text(), "0/104 关");
   });
 });

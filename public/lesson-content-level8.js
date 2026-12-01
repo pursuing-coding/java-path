@@ -427,6 +427,7 @@ class PasswordRules {
   },
   {
     id: "level8-4-maven-intro",
+    revisedTask: true,
     title: "Maven 入门",
     subtitle: "项目结构和依赖管理",
     intro: [
@@ -457,7 +458,7 @@ class PasswordRules {
     <version>1.0-SNAPSHOT</version>
 
     <properties>
-        <maven.compiler.release>17</maven.compiler.release>
+        <maven.compiler.release>25</maven.compiler.release>
     </properties>
 
     <dependencies>
@@ -484,7 +485,7 @@ class PasswordRules {
 mvn clean
 mvn test
 mvn package`,
-    task: "补全一个最小 Maven POM：项目坐标为 com.example:toolbox:1.0-SNAPSHOT，Java release 为 17，并添加 JUnit Jupiter 测试依赖。补全后应适合执行 mvn test。",
+    task: "补全一个最小 Maven POM：项目坐标为 com.example:toolbox:1.0-SNAPSHOT，Java release 为 25，并添加 JUnit Jupiter 测试依赖。补全后应适合执行 mvn test。",
     starterCode: `<!-- 文件：pom.xml -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -496,7 +497,7 @@ mvn package`,
     <!-- TODO: version -->
 
     <properties>
-        <!-- TODO: 设置 Java release 为 17 -->
+        <!-- TODO: 设置 Java release 为 25 -->
     </properties>
 
     <dependencies>
@@ -514,7 +515,7 @@ mvn package`,
     <version>1.0-SNAPSHOT</version>
 
     <properties>
-        <maven.compiler.release>17</maven.compiler.release>
+        <maven.compiler.release>25</maven.compiler.release>
     </properties>
 
     <dependencies>
@@ -529,7 +530,7 @@ mvn package`,
     checks: [
       "是否保留了 `<modelVersion>4.0.0</modelVersion>`。",
       "项目坐标是否是 `com.example`、`toolbox`、`1.0-SNAPSHOT`。",
-      "是否使用 `<maven.compiler.release>17</maven.compiler.release>` 指定 Java 版本。",
+      "是否使用 `<maven.compiler.release>25</maven.compiler.release>` 指定 Java 版本。",
       "JUnit 依赖是否写在 `<dependencies>` 内。",
       "JUnit 依赖 scope 是否为 `test`，避免测试库进入主程序依赖。",
       "XML 标签是否成对闭合，嵌套层级是否正确。"

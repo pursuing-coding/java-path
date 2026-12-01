@@ -1,5 +1,8 @@
-import { gradeJavaLesson } from "./submission-grading.js";
+import { checkFoundationSyntax, gradeJavaLesson, matchesOutput } from "./submission-grading.js";
 import { runTeachingPreview } from "./teaching-preview.js";
+import { attachEditorCaret } from "./editor-caret.js";
+import { createDraftStore } from "./drafts.js";
+import { buildTaskManagerZip, download, zipFiles } from "./downloads.js";
 
 const courseGroups = window.COURSE_GROUPS || [];
 const answerCode =
@@ -64,9 +67,9 @@ const lessonArticle = document.querySelector("#lessonArticle");
 const lessonColumn = document.querySelector(".lesson-column");
 const practiceColumn = document.querySelector(".practice-column");
 const codeEditor = document.querySelector("#codeEditor");
+const updateEditorCaret = attachEditorCaret(codeEditor);
 const editorModeLabel = document.querySelector("#editorModeLabel");
 const focusModeLabel = document.querySelector("#focusModeLabel");
-const trainingApp = document.querySelector(".training-app");
 const editorLines = document.querySelector("#editorLines");
 const stdinInput = document.querySelector("#stdinInput");
 const consoleOutput = document.querySelector("#consoleOutput");
@@ -81,22 +84,28 @@ const answerContent = document.querySelector("#answerContent");
 const showAnswer = document.querySelector("#showAnswer");
 const closeAnswer = document.querySelector("#closeAnswer");
 const focusModal = document.querySelector("#focusModal");
-const focusEditor = document.querySelector("#focusEditor");
-const focusLines = document.querySelector("#focusLines");
 const focusStdinInput = document.querySelector("#focusStdinInput");
 const focusOutput = document.querySelector("#focusOutput");
 const focusRunMeta = document.querySelector("#focusRunMeta");
 const openFocusButton = document.querySelector("#focusCode");
 const closeFocusButton = document.querySelector("#closeFocus");
 const focusRunButton = document.querySelector("#focusRun");
+const runButton = document.querySelector("#runCode");
+const submitButton = document.querySelector("#submitTask");
+const locateButton = document.querySelector("#locateError");
+const focusLocateButton = document.querySelector("#focusLocateError");
 const nextLessonButton = document.querySelector("#nextLesson");
+const catalogToggle = document.querySelector("#catalogToggle");
+const studyGrid = document.querySelector("#studyGrid");
+const stackedLayout = matchMedia("(max-width: 860px)");
 const resetStorageKey = "java-path-reset-v2";
 const progressStorageKey = "java-path-progress-v1";
 const legacyProgressStorageKey = "java-master-completed";
-const draftStorageKey = "java-path-drafts-v1";
 const themeStorageKey = "java-path-theme";
 const legacyThemeStorageKey = "java-master-theme";
+const lastLessonStorageKey = "java-path-last-lesson";
 const maxDraftLength = 20_000;
+const usesLocalRunner = ["localhost", "127.0.0.1"].includes(window.location.hostname);
 function readResetId() {
   try {
     return localStorage.getItem(resetStorageKey) ?? "";
@@ -108,8 +117,6 @@ function readResetId() {
 let progressResetId = readResetId() ?? "";
 let completedLessons = 0;
 let currentLessonIndex = 0;
-let lessonDrafts = readStoredDrafts();
-const draftChanges = new Map();
 const pendingRuns = new Map();
 let focusHasRun = false;
 
@@ -157,58 +164,17 @@ function readStoredTheme() {
   }
 }
 
-function readStoredDrafts() {
-  try {
-    const raw = localStorage.getItem(draftStorageKey);
-    if (!raw) return {};
-
-    const parsed = JSON.parse(raw);
-    if ((parsed?.resetId ?? "") !== progressResetId) return {};
-    const drafts = parsed?.drafts && typeof parsed.drafts === "object" ? parsed.drafts : {};
-
-    return Object.fromEntries(
-      Object.entries(drafts)
-        .filter(([lessonId, code]) => typeof lessonId === "string" && typeof code === "string")
-        .map(([lessonId, code]) => [lessonId, code.slice(0, maxDraftLength)])
-    );
-  } catch {
-    return {};
-  }
-}
-
-let writeDraftsTimeout = null;
-
-function writeStoredDrafts(immediate = false) {
-  clearTimeout(writeDraftsTimeout);
-  writeDraftsTimeout = null;
-  if (draftChanges.size === 0 || !syncProgressReset()) return;
-
-  if (!immediate) {
-    writeDraftsTimeout = setTimeout(() => writeStoredDrafts(true), 500);
-    return;
-  }
-
-  try {
-    const drafts = readStoredDrafts();
-    for (const [id, code] of draftChanges) {
-      if (code === null) delete drafts[id];
-      else drafts[id] = code;
-    }
-    if (Object.keys(drafts).length > 0) {
-      localStorage.setItem(draftStorageKey, JSON.stringify({ drafts, resetId: progressResetId, updatedAt: new Date().toISOString() }));
-    } else {
-      localStorage.removeItem(draftStorageKey);
-    }
-    lessonDrafts = drafts;
-    draftChanges.clear();
-  } catch {
-    // Keep pending drafts in memory so editing works without persistent storage.
-  }
-}
-
 const lessonContents = courseGroups.flatMap((group, groupIndex) => {
   const authored = window["LESSON_CONTENT_LEVEL" + (groupIndex + 1)] || [];
   return group.lessons.map((_, index) => authored[index]);
+});
+
+const draftFeedback = document.querySelector("#draftFeedback");
+const draftStatus = document.querySelector("#draftStatus");
+const downloadDrafts = document.querySelector("#downloadDrafts");
+const draftStore = createDraftStore(lessonContents.filter(Boolean), progressResetId, () => {
+  renderDraftFeedback();
+  updateResetButtonState();
 });
 
 function getLessonContents() {
@@ -241,7 +207,7 @@ function createPlaceholderLesson(index) {
 }
 
 function isLessonLocked(index) {
-  return index > completedLessons;
+  return usesLocalRunner && index > completedLessons;
 }
 
 function escapeHtml(value) {
@@ -280,9 +246,9 @@ function renderLevels() {
               const isCurrent = itemIndex === currentLessonIndex;
               const isCompleted = itemIndex < completedLessons;
               const isLocked = isLessonLocked(itemIndex);
-              const status = isCurrent ? "当前" : isCompleted ? "完成" : isLocked ? "锁定" : "解锁";
+              const status = isCurrent ? "当前" : isCompleted ? "完成" : isLocked ? "锁定" : usesLocalRunner ? "解锁" : "可阅读";
               const statusClass = isCurrent ? "is-current" : isCompleted ? "is-done" : isLocked ? "is-locked" : "is-waiting";
-              const statusTitle = isLocked ? "完成前一关后解锁" : isCompleted ? "已完成" : isCurrent ? "当前关卡" : "已解锁";
+              const statusTitle = isLocked ? "完成前一关后解锁" : isCompleted ? "已完成" : isCurrent ? "当前关卡" : usesLocalRunner ? "已解锁" : "可阅读";
               const ariaLabel = `${lessonNumber}. ${lesson.title}，${statusTitle}`;
               return `
                 <button class="level-item ${isCurrent ? "is-active" : ""} ${isCompleted ? "is-completed" : ""} ${isLocked ? "is-locked" : ""}" type="button" data-lesson-index="${itemIndex}" title="${escapeHtml(statusTitle)}" aria-label="${escapeHtml(ariaLabel)}" ${isLocked ? 'disabled aria-disabled="true"' : 'aria-disabled="false"'}>
@@ -314,6 +280,34 @@ function renderLessonContent(lesson, displayIndex = currentLessonIndex) {
   const checks = (lesson.checks || []).map((text) => "<li>" + inlineCode(text) + "</li>").join("");
   const taskChecks = checks ? '<details class="task-checks"><summary>本关检查项</summary><ul>' + checks + "</ul></details>" : "";
   const runInstruction = getRunInstruction(lesson);
+  const samples = lesson.runCases ?? [];
+  const primary = samples[0];
+  const sampleSection = primary ? `
+    <details class="task-checks">
+      <summary>样例与提示</summary>
+      ${primary.stdin ? `<h4>输入</h4><div class="example-box"><pre><code>${escapeHtml(primary.stdin)}</code></pre></div>` : ""}
+      <h4>输出示例</h4>
+      <div class="example-box"><pre><code>${escapeHtml(primary.expectedOutput)}</code></pre></div>
+      <p>${inlineCode(lesson.practiceHint)}</p>
+    </details>` : "";
+  const runMode = runInstruction ? "在本机项目中练习"
+    : usesLocalRunner && samples.length ? "本机 JDK · " + samples.length + " 组用例"
+    : usesLocalRunner ? "本机 JDK · 编译检查"
+    : "网页预览 · 正式验证使用本机 JDK";
+  const project = displayIndex === 23 || lesson.id === "level13-4-local-task-manager"
+    ? `<details class="task-checks project-entry" id="projectEntry"${usesLocalRunner && completedLessons < 24 ? " hidden" : ""}>
+        <summary>下载本地任务管理器</summary>
+        <p>用 JDK 25 运行样例，新增任务并重开确认数据仍在。跑过测试后，自己加一个「只列待办」命令。</p>
+        <button class="soft-button" id="downloadProject" type="button">下载项目 ZIP</button>
+        <span id="projectStatus" role="status"></span>
+      </details>` : "";
+  const download = `
+    <details class="task-checks">
+      <summary>本机运行与源文件</summary>
+      ${!usesLocalRunner && !runInstruction ? '<p>在 Java 课程目录运行 <code>npm start</code>，并从终端提示的地址打开页面。先确认本机 JDK 25 可用。</p>' : ""}
+      ${runInstruction ? "" : '<p>保存为 <code>Main.java</code>，在源码所在的目录执行 <code>java Main.java</code>。</p>'}
+      <button class="soft-button" id="downloadLessonCode" type="button">${runInstruction ? "下载练习片段" : "下载 Main.java"}</button>
+    </details>`;
   const sampleFile = lesson.sampleFile
     ? '<details class="task-checks"><summary>' + escapeHtml(lesson.sampleFile.name) + ' 样例</summary><div class="example-box"><pre><code>' + escapeHtml(lesson.sampleFile.contents) + "</code></pre></div></details>"
     : "";
@@ -324,19 +318,25 @@ function renderLessonContent(lesson, displayIndex = currentLessonIndex) {
     : "";
 
   lessonArticle.innerHTML = `
-    <h1>${displayIndex + 1}. ${escapeHtml(lesson.title)}</h1>
+    <h1 tabindex="-1">${displayIndex + 1}. ${escapeHtml(lesson.title)}</h1>
     <h2>${escapeHtml(lesson.subtitle)}</h2>
+    <div class="task-box">
+      <span class="task-label">任务</span>
+      <p>${inlineCode(lesson.task || "")}</p>
+      <p class="lesson-run-mode">${escapeHtml(runMode)}</p>
+      <button class="link-button" id="goToEditor" type="button">跳到编辑区</button>
+    </div>
+    ${runInstruction ? "<p>" + inlineCode(runInstruction) + "</p>" : ""}
+    ${sampleFile}
+    ${sampleSection}
+    ${project}
+    ${download}
+    ${taskChecks}
     ${paragraphs}
     <h3>语法拆解</h3>
     <ul>${syntax}</ul>
     ${example}
-    <div class="task-box">
-      <span class="task-label">任务</span>
-      <p>${inlineCode(lesson.task || "")}</p>
-    </div>
-    ${runInstruction ? "<p>" + inlineCode(runInstruction) + "</p>" : ""}
-    ${sampleFile}
-    ${taskChecks}
+    ${lesson.extra ? `<details class="task-checks"><summary>拓展阅读</summary><p>${inlineCode(lesson.extra)}</p></details>` : ""}
     ${mistakes}
     ${sources}
   `;
@@ -361,12 +361,15 @@ function updateLineNumbers(textarea, lineNode) {
 
 function syncLineScroll(textarea, lineNode) {
   if (!lineNode) return;
+  const height = textarea.clientHeight;
+  if (height && lineNode.offsetHeight !== height) lineNode.style.height = height + "px";
   lineNode.scrollTop = textarea.scrollTop;
 }
 
 function syncEditorChrome(textarea, lineNode) {
   updateLineNumbers(textarea, lineNode);
   syncLineScroll(textarea, lineNode);
+  updateEditorCaret();
 }
 
 function syncAnswerDrawerBounds() {
@@ -382,35 +385,15 @@ function syncAnswerDrawerBounds() {
   document.documentElement.style.setProperty("--answer-drawer-right", `${right}px`);
 }
 
+function renderDraftFeedback() {
+  const { message } = draftStore.status(getCurrentLesson(), codeEditor.value);
+  draftFeedback.hidden = !message;
+  if (draftStatus.textContent !== message) draftStatus.textContent = message;
+}
+
 function saveCurrentDraft() {
   if (!syncProgressReset()) return;
-  const lesson = getCurrentLesson();
-  const value = codeEditor.value.slice(0, maxDraftLength);
-  const draft = value === lesson.starterCode ? null : value;
-  const existing = Object.hasOwn(lessonDrafts, lesson.id) ? lessonDrafts[lesson.id] : null;
-  if (existing === draft) return;
-
-  if (draft === null) delete lessonDrafts[lesson.id];
-  else lessonDrafts[lesson.id] = draft;
-  draftChanges.set(lesson.id, draft);
-  writeStoredDrafts();
-  updateResetButtonState();
-}
-
-function hasSavedDrafts() {
-  return Object.keys(lessonDrafts).length > 0;
-}
-
-function clearDrafts() {
-  clearTimeout(writeDraftsTimeout);
-  writeDraftsTimeout = null;
-  draftChanges.clear();
-  lessonDrafts = {};
-  try {
-    localStorage.removeItem(draftStorageKey);
-  } catch {
-    // In-memory reset remains available.
-  }
+  draftStore.update(getCurrentLesson(), codeEditor.value.slice(0, maxDraftLength));
   updateResetButtonState();
 }
 
@@ -433,14 +416,25 @@ function setNextLessonAction(index) {
   }
 }
 
+function setCatalog(open) {
+  catalogToggle.setAttribute("aria-expanded", String(open));
+  studyGrid.classList.toggle("catalog-open", open);
+}
+
+function showCurrentTask() {
+  const heading = lessonArticle.querySelector("h1");
+  heading?.scrollIntoView({ block: "start" });
+  heading?.focus({ preventScroll: true });
+}
+
 function hideNextLessonAction() {
   setNextLessonAction(-1);
 }
 
 function loadLesson(index) {
   if (isLessonLocked(index) || !syncProgressReset()) return;
-  if (focusModal.classList.contains("is-open")) closeFocusEditor();
-  writeStoredDrafts(true);
+  if (focusModal.matches(":modal")) closeFocusEditor();
+  draftStore.retry();
   cancelRun(consoleOutput);
   cancelRun(focusOutput);
 
@@ -449,18 +443,28 @@ function loadLesson(index) {
   renderLevels();
   renderLessonContent(lesson, index);
   renderAnswerContent(lesson);
-  const draft = lessonDrafts[lesson.id];
-  codeEditor.value = draft ?? lesson.starterCode ?? "";
+  const source = draftStore.load(lesson);
+  if (codeEditor.value !== source) codeEditor.value = source;
+  codeEditor.scrollTop = 0;
+  codeEditor.scrollLeft = 0;
+  lessonColumn.scrollTop = 0;
+  practiceColumn.scrollTop = 0;
+  try {
+    localStorage.setItem(lastLessonStorageKey, lesson.id);
+  } catch {}
   const mode = getRunInstruction(lesson) ? "本地练习" : "Main.java";
   editorModeLabel.textContent = mode;
   focusModeLabel.textContent = mode;
-  stdinInput.value = "";
+  stdinInput.value = lesson.runCases?.[0]?.stdin ?? "";
   syncEditorChrome(codeEditor, editorLines);
   consoleOutput.textContent = `Loaded: ${index + 1}. ${lesson.title}`;
-  runMeta.textContent = draft !== undefined ? "草稿已恢复" : "等待运行";
+  runMeta.textContent = source !== lesson.starterCode ? "草稿已恢复" : "等待运行";
+  renderDraftFeedback();
   runMeta.className = "run-meta";
+  setRunFeedback(consoleOutput);
   setAnswerDrawer(false);
-  hideNextLessonAction();
+  if (usesLocalRunner) hideNextLessonAction();
+  else setNextLessonAction(index + 1);
   syncAnswerDrawerBounds();
 }
 
@@ -474,7 +478,7 @@ function setProgress(nextCompletedLessons) {
 }
 
 function updateResetButtonState(nextCompletedLessons = completedLessons) {
-  const canReset = normalizeCompletedCount(nextCompletedLessons) > 0 || hasSavedDrafts();
+  const canReset = normalizeCompletedCount(nextCompletedLessons) > 0 || draftStore.hasDrafts();
   resetProgress.disabled = !canReset;
   resetProgress.setAttribute("aria-disabled", canReset ? "false" : "true");
 }
@@ -504,9 +508,7 @@ function syncProgressReset() {
   const resetId = readResetId();
   if (resetId === null || resetId === progressResetId) return true;
   progressResetId = resetId;
-  clearTimeout(writeDraftsTimeout);
-  draftChanges.clear();
-  lessonDrafts = readStoredDrafts();
+  draftStore.changeEpoch(resetId);
   completedLessons = readStoredProgress();
   setProgress(completedLessons);
   loadLesson(0);
@@ -514,7 +516,7 @@ function syncProgressReset() {
 }
 
 function syncStoredChanges(event) {
-  if (![null, resetStorageKey, progressStorageKey, draftStorageKey].includes(event.key) ||
+  if (![null, resetStorageKey, progressStorageKey, draftStore.sharedKey].includes(event.key) ||
       !syncProgressReset()) return;
   if (event.key === progressStorageKey || event.key === null) {
     completedLessons = readStoredProgress();
@@ -522,22 +524,8 @@ function syncStoredChanges(event) {
     setProgress(completedLessons);
     renderLevels();
   }
-  if (event.key === draftStorageKey || event.key === null) {
-    const oldDraft = lessonDrafts[getCurrentLesson().id];
-    lessonDrafts = readStoredDrafts();
-    const lesson = getCurrentLesson();
-    for (const [id, draft] of draftChanges) {
-      if (draft === null) delete lessonDrafts[id];
-      else lessonDrafts[id] = draft;
-    }
-    if (!draftChanges.has(lesson.id) && oldDraft !== lessonDrafts[lesson.id]) {
-      codeEditor.value = lessonDrafts[lesson.id] ?? lesson.starterCode ?? "";
-      focusEditor.value = codeEditor.value;
-      syncEditorChrome(codeEditor, editorLines);
-      syncEditorChrome(focusEditor, focusLines);
-    }
-    updateResetButtonState();
-  }
+  renderDraftFeedback();
+  updateResetButtonState();
 }
 
 function setAnswerDrawer(open) {
@@ -568,16 +556,15 @@ function setTheme(theme) {
 function replaceSelection(textarea, value) {
   const start = textarea.selectionStart;
   const end = textarea.selectionEnd;
-  textarea.value = `${textarea.value.slice(0, start)}${value}${textarea.value.slice(end)}`;
-  textarea.selectionStart = start + value.length;
-  textarea.selectionEnd = start + value.length;
+  if (document.execCommand("insertText", false, value)) return;
+  textarea.setRangeText(value, start, end, "end");
   textarea.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
 function autoIndentLine(textarea) {
   const start = textarea.selectionStart;
   const value = textarea.value;
-  const lineStart = value.lastIndexOf("\n", start - 1) + 1;
+  const lineStart = start === 0 ? 0 : value.lastIndexOf("\n", start - 1) + 1;
   const currentLine = value.slice(lineStart, start);
   const baseIndent = currentLine.match(/^\s*/)?.[0] || "";
   const extraIndent = currentLine.trimEnd().endsWith("{") ? "    " : "";
@@ -594,7 +581,7 @@ function bindEditorShortcuts(textarea, runAction) {
       return;
     }
 
-    if (event.key === "Enter") {
+    if (event.key === "Enter" && !event.altKey && !event.shiftKey) {
       event.preventDefault();
       autoIndentLine(textarea);
     }
@@ -605,6 +592,10 @@ function bindEditorChrome(textarea, lineNode) {
   syncEditorChrome(textarea, lineNode);
   textarea.addEventListener("input", () => syncEditorChrome(textarea, lineNode));
   textarea.addEventListener("scroll", () => syncLineScroll(textarea, lineNode));
+  new ResizeObserver(() => {
+    syncLineScroll(textarea, lineNode);
+    updateEditorCaret();
+  }).observe(textarea);
 }
 
 function getRunInstruction(lesson) {
@@ -619,13 +610,45 @@ function cancelRun(outputNode) {
   const pending = pendingRuns.get(outputNode);
   if (pending) {
     pending.abort();
-    pendingRuns.delete(outputNode);
+    setPendingRun(outputNode, null);
   }
+}
+
+function setPendingRun(outputNode, controller) {
+  const isNormal = outputNode === consoleOutput;
+  const button = isNormal ? runButton : focusRunButton;
+  if (controller) pendingRuns.set(outputNode, controller);
+  else pendingRuns.delete(outputNode);
+  button.querySelector(".run-label").textContent = controller ? "停止" : isNormal ? "运行代码" : "运行";
+  button.querySelector(".button-glyph").textContent = controller ? "■" : "▶";
+  if (isNormal) submitButton.disabled = !!controller;
+}
+
+function setRunFeedback(outputNode, stderr = "") {
+  const button = outputNode === consoleOutput ? locateButton : focusLocateButton;
+  const line = Number(/(?:^|\n)[^\n]*\bMain\.java:(\d+)(?::\d+)?:/.exec(stderr)?.[1]);
+  button.hidden = !Number.isInteger(line) || line < 1;
+  button.dataset.line = button.hidden ? "" : String(line);
+  if (!button.hidden) button.textContent = "定位第 " + line + " 行";
+}
+
+function locateCompilerError(button) {
+  const line = Number(button.dataset.line);
+  const lines = codeEditor.value.split("\n");
+  if (line < 1 || line > lines.length) return;
+  const start = lines.slice(0, line - 1).reduce((offset, text) => offset + text.length + 1, 0);
+  codeEditor.scrollIntoView({ block: "nearest" });
+  codeEditor.focus({ preventScroll: true });
+  codeEditor.setSelectionRange(start, start + lines[line - 1].length);
+  const lineHeight = parseFloat(getComputedStyle(codeEditor).lineHeight);
+  codeEditor.scrollTop = Math.max(0, (line - 1) * lineHeight - codeEditor.clientHeight / 2);
+  syncLineScroll(codeEditor, editorLines);
 }
 
 function renderRunResult(result, outputNode, metaNode) {
   const output = [result.stdout, result.stderr].filter(Boolean).join("\n");
 
+  setRunFeedback(outputNode, result.status === "compile-or-runtime-error" ? result.stderr : "");
   outputNode.textContent = output || "程序运行完成，但没有输出。";
   metaNode.textContent = `${result.status} · ${result.durationMs || 0}ms`;
   metaNode.className =
@@ -638,9 +661,27 @@ function renderRunResult(result, outputNode, metaNode) {
         : `${metaNode === runMeta ? "run-meta " : ""}status-error`;
 }
 
+async function requestJava(payload, signal) {
+  const response = await fetch("api/run", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+    signal
+  });
+  const result = await response.json();
+  if (typeof result?.status !== "string") throw new Error("未收到有效的运行结果。");
+  return result;
+}
+
 async function runCode(sourceEditor = codeEditor, outputNode = consoleOutput, metaNode = runMeta, inputNode = stdinInput) {
   if (!syncProgressReset()) return;
-  cancelRun(outputNode);
+  if (pendingRuns.has(outputNode)) {
+    cancelRun(outputNode);
+    outputNode.textContent = "运行已停止。";
+    metaNode.textContent = "已停止";
+    return;
+  }
+  setRunFeedback(outputNode);
   const runInstruction = getRunInstruction(getCurrentLesson());
   if (runInstruction) {
     renderRunResult({ status: "local-exercise", stderr: runInstruction }, outputNode, metaNode);
@@ -653,24 +694,17 @@ async function runCode(sourceEditor = codeEditor, outputNode = consoleOutput, me
   metaNode.textContent = "运行中";
   metaNode.className = metaNode === runMeta ? "run-meta" : "";
 
-  if (!["localhost", "127.0.0.1"].includes(window.location.hostname)) {
+  if (!usesLocalRunner) {
     renderRunResult(runTeachingPreview(code), outputNode, metaNode);
     return;
   }
 
   const controller = new AbortController();
-  pendingRuns.set(outputNode, controller);
+  setPendingRun(outputNode, controller);
   const timeout = setTimeout(() => controller.abort(), 20_000);
   let result;
   try {
-    const response = await fetch("api/run", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code, stdin }),
-      signal: controller.signal
-    });
-    result = await response.json();
-    if (!result || typeof result.status !== "string") throw new Error("未收到有效的运行结果。");
+    result = await requestJava({ code, stdin }, controller.signal);
   } catch {
     if (pendingRuns.get(outputNode) !== controller) return;
     if (controller.signal.aborted) {
@@ -687,9 +721,9 @@ async function runCode(sourceEditor = codeEditor, outputNode = consoleOutput, me
   }
 
   if (pendingRuns.get(outputNode) === controller) {
-    pendingRuns.delete(outputNode);
-    if (sourceEditor.value !== code) {
-      outputNode.textContent = "代码已修改，请重新运行。";
+    setPendingRun(outputNode, null);
+    if (sourceEditor.value !== code || inputNode.value !== stdin) {
+      outputNode.textContent = "代码或输入已修改，请重新运行。";
       metaNode.textContent = "等待运行";
       metaNode.className = metaNode === runMeta ? "run-meta" : "";
       return;
@@ -698,12 +732,105 @@ async function runCode(sourceEditor = codeEditor, outputNode = consoleOutput, me
   }
 }
 
-function submitTask() {
+async function verifySubmission(lesson, code, signal) {
+  const cases = lesson.runCases ?? [];
+  if (!cases.length) {
+    return { result: await requestJava({ code, compileOnly: true }, signal), kind: "本机编译" };
+  }
+  for (const sample of cases) {
+    const result = await requestJava({ code, stdin: sample.stdin }, signal);
+    if (result.status !== "success") return { result, kind: sample.label };
+    const stdout = (result.stdout ?? "").replaceAll("\r\n", "\n").trim();
+    if (!matchesOutput(stdout, sample)) {
+      return {
+        result: {
+          status: "output-mismatch",
+          stderr: sample.label + "\n输入：\n" + (sample.stdin || "（无）") +
+            (sample.outputPattern ? "\n输出示例：\n" : "\n预期输出：\n") + sample.expectedOutput + "\n实际输出：\n" + (stdout || "（无）")
+        },
+        kind: sample.label
+      };
+    }
+  }
+  return { result: { status: "success" }, kind: cases.length + " 组本机运行用例" };
+}
+
+async function submitTask() {
   if (!syncProgressReset()) return;
   cancelRun(consoleOutput);
-  writeStoredDrafts(true);
+  setRunFeedback(consoleOutput);
+  draftStore.retry();
   const lesson = getCurrentLesson();
-  const validation = gradeJavaLesson(lesson, codeEditor.value);
+  const code = codeEditor.value;
+  let validation = { ok: false, message: "请先写一点代码再检查。" };
+  let checkSummary = "已核对任务结构，请在本关指定的工具中验证实际结果。";
+  const hasCases = Boolean(lesson.runCases?.length);
+
+  if (!code.trim()) {
+    consoleOutput.textContent = validation.message;
+    runMeta.textContent = "task-needs-work";
+    runMeta.className = "run-meta status-warn";
+    return;
+  }
+
+  if (!usesLocalRunner) {
+    const preview = hasCases && !lesson.runCases[0].stdin ? runTeachingPreview(code) : null;
+    let message;
+    if (preview?.status === "learning-preview") {
+      message = matchesOutput(preview.stdout, lesson.runCases[0])
+        ? "预览输出符合样例。"
+        : "预览输出与样例不同。\n预期：\n" + lesson.runCases[0].expectedOutput + "\n实际：\n" + (preview.stdout.trim() || "（无）");
+    } else if (!hasCases) {
+      message = gradeJavaLesson(lesson, code).ok ? "已找到本关要求的代码结构。" : "请对照本关检查项核对你的练习。";
+    } else {
+      message = "这道题需要本机 JDK 才能运行。";
+    }
+    renderRunResult({
+      status: "preview-limited",
+      stderr: message + "\n正式验证请打开本机练习，或按关卡说明操作。"
+    }, consoleOutput, runMeta);
+    return;
+  }
+
+  if (!getRunInstruction(lesson)) {
+    const controller = new AbortController();
+    setPendingRun(consoleOutput, controller);
+    hideNextLessonAction();
+    consoleOutput.textContent = "正在使用本机 JDK 验证...";
+    runMeta.textContent = "验证中";
+    runMeta.className = "run-meta";
+    const timeout = setTimeout(() => controller.abort(), 25_000);
+    let verification;
+    try {
+      verification = await verifySubmission(lesson, code, controller.signal);
+    } catch {
+      verification = {
+        result: { status: "run-error", stderr: controller.signal.aborted ? "本机验证超时，请重试。" : "无法连接本地 Java 服务，请重试。" },
+        kind: "本机验证"
+      };
+    } finally {
+      clearTimeout(timeout);
+    }
+    if (pendingRuns.get(consoleOutput) !== controller) return;
+    setPendingRun(consoleOutput, null);
+    if (!syncProgressReset() || getCurrentLesson() !== lesson) return;
+    if (codeEditor.value !== code) {
+      consoleOutput.textContent = "代码已修改，请重新提交。";
+      runMeta.textContent = "等待提交";
+      return;
+    }
+    const { result, kind } = verification;
+    if (result.status !== "success") {
+      renderRunResult(result, consoleOutput, runMeta);
+      return;
+    }
+    checkSummary = kind + "通过。";
+    validation = hasCases
+      ? { ok: checkFoundationSyntax(lesson, code), message: "输出已匹配，请再用本关要求练习的写法实现。" }
+      : gradeJavaLesson(lesson, code);
+  } else {
+    validation = gradeJavaLesson(lesson, code);
+  }
 
   if (validation.ok) {
     const previousCompleted = Math.max(completedLessons, readStoredProgress());
@@ -713,6 +840,8 @@ function submitTask() {
 
     saveProgress(nextCompleted);
     renderLevels();
+    const projectEntry = document.querySelector("#projectEntry");
+    if (projectEntry && completedLessons >= 24) projectEntry.hidden = false;
 
     const lines = [`Task passed: ${currentLessonIndex + 1}. ${lesson.title}`, `Progress: ${completedLessons}/${totalLessons}`];
     if (didUnlock && nextLesson) {
@@ -720,6 +849,7 @@ function submitTask() {
     } else if (completedLessons >= totalLessons) {
       lines.push("All lessons completed.");
     }
+    lines.push(checkSummary);
 
     consoleOutput.textContent = lines.join("\n");
     runMeta.textContent = "task-passed";
@@ -735,83 +865,99 @@ function submitTask() {
 }
 
 function openFocusEditor() {
-  writeStoredDrafts(true);
-  focusEditor.value = codeEditor.value;
+  draftStore.retry();
   focusStdinInput.value = stdinInput.value;
-  syncEditorChrome(focusEditor, focusLines);
-  focusOutput.textContent = consoleOutput.textContent;
-  focusRunMeta.textContent = runMeta.textContent;
-  focusRunMeta.className = runMeta.className.replace("run-meta", "").trim();
+  const busy = pendingRuns.has(consoleOutput);
+  focusOutput.textContent = busy ? "" : consoleOutput.textContent;
+  focusRunMeta.textContent = busy ? "等待运行" : runMeta.textContent;
+  focusRunMeta.className = busy ? "" : runMeta.className.replace("run-meta", "").trim();
+  setRunFeedback(focusOutput, !busy && runMeta.classList.contains("status-error") ? consoleOutput.textContent : "");
   focusHasRun = false;
   setAnswerDrawer(false);
-  trainingApp.inert = true;
-  focusModal.classList.add("is-open");
-  focusModal.setAttribute("aria-hidden", "false");
-  focusEditor.focus();
+  const { selectionStart, selectionEnd, selectionDirection } = codeEditor;
+  codeEditor.blur();
+  focusModal.close();
+  focusModal.showModal();
+  codeEditor.focus({ preventScroll: true });
+  codeEditor.setSelectionRange(selectionStart, selectionEnd, selectionDirection);
 }
 
 function closeFocusEditor() {
+  if (!focusModal.matches(":modal")) return;
   const wasRunning = pendingRuns.has(focusOutput);
   cancelRun(focusOutput);
   stdinInput.value = focusStdinInput.value;
-  writeStoredDrafts(true);
+  draftStore.retry();
   if (focusHasRun && !wasRunning) {
     cancelRun(consoleOutput);
     consoleOutput.textContent = focusOutput.textContent;
     runMeta.textContent = focusRunMeta.textContent;
     runMeta.className = ("run-meta " + focusRunMeta.className).trim();
+    setRunFeedback(consoleOutput, focusRunMeta.classList.contains("status-error") ? consoleOutput.textContent : "");
   }
-  focusModal.classList.remove("is-open");
-  focusModal.setAttribute("aria-hidden", "true");
-  trainingApp.inert = false;
-  openFocusButton.focus();
+  const { selectionStart, selectionEnd, selectionDirection } = codeEditor;
+  codeEditor.blur();
+  focusModal.close();
+  focusModal.show();
+  codeEditor.setSelectionRange(selectionStart, selectionEnd, selectionDirection);
+  openFocusButton.focus({ preventScroll: true });
 }
 
-function runFocusCode() {
+function runActiveEditor() {
+  if (!focusModal.matches(":modal")) {
+    runCode();
+    return;
+  }
   focusHasRun = true;
-  writeStoredDrafts(true);
-  runCode(focusEditor, focusOutput, focusRunMeta, focusStdinInput);
+  draftStore.retry();
+  runCode(codeEditor, focusOutput, focusRunMeta, focusStdinInput);
 }
 
 function bindEvents() {
+  catalogToggle.addEventListener("click", () => setCatalog(catalogToggle.getAttribute("aria-expanded") === "false"));
+  document.querySelector("#backToLesson").addEventListener("click", showCurrentTask);
+  levelList.addEventListener("keydown", event => {
+    if (event.key === "Escape" && studyGrid.classList.contains("catalog-open")) {
+      setCatalog(false);
+      catalogToggle.focus();
+    }
+  });
   levelList.addEventListener("click", (event) => {
     const item = event.target.closest(".level-item");
     if (!item) return;
     const lessonIndex = Number(item.dataset.lessonIndex || 0);
     if (item.disabled || isLessonLocked(lessonIndex)) return;
     loadLesson(lessonIndex);
+    setCatalog(false);
+    if (stackedLayout.matches) showCurrentTask();
   });
-  document.querySelector("#runCode").addEventListener("click", () => runCode());
-  codeEditor.addEventListener("input", saveCurrentDraft);
-  focusEditor.addEventListener("input", () => {
-    codeEditor.value = focusEditor.value;
-    syncEditorChrome(codeEditor, editorLines);
+  runButton.addEventListener("click", runActiveEditor);
+  codeEditor.addEventListener("input", () => {
+    setRunFeedback(consoleOutput);
+    setRunFeedback(focusOutput);
     saveCurrentDraft();
+  });
+  downloadDrafts.addEventListener("click", () => {
+    const { sources } = draftStore.status(getCurrentLesson(), codeEditor.value);
+    if (sources.length === 1) {
+      download(new Blob(sources, { type: "text/plain;charset=utf-8" }), "Main.java");
+      return;
+    }
+    const files = Object.fromEntries(sources.map((source, index) =>
+      [index === 0 ? "current/Main.java" : "version-" + index + "/Main.java", source]));
+    download(zipFiles(files, "java-drafts"), "java-drafts.zip");
   });
   openFocusButton.addEventListener("click", openFocusEditor);
   closeFocusButton.addEventListener("click", closeFocusEditor);
-  focusRunButton.addEventListener("click", runFocusCode);
-  bindEditorShortcuts(codeEditor, () => runCode());
-  bindEditorShortcuts(focusEditor, runFocusCode);
+  focusRunButton.addEventListener("click", runActiveEditor);
+  bindEditorShortcuts(codeEditor, runActiveEditor);
   bindEditorChrome(codeEditor, editorLines);
-  bindEditorChrome(focusEditor, focusLines);
   focusModal.addEventListener("click", (event) => {
     if (event.target === focusModal) closeFocusEditor();
   });
-  focusModal.addEventListener("keydown", (event) => {
-    if (event.isComposing) return;
-    if (event.key === "Escape") {
-      event.preventDefault();
-      closeFocusEditor();
-    }
-    if (event.key === "Tab" && event.shiftKey && event.target === focusRunButton) {
-      event.preventDefault();
-      focusStdinInput.focus();
-    }
-    if (event.key === "Tab" && !event.shiftKey && event.target === focusStdinInput) {
-      event.preventDefault();
-      focusRunButton.focus();
-    }
+  focusModal.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    closeFocusEditor();
   });
   showAnswer.addEventListener("click", () => {
     const open = !answerDrawer.classList.contains("is-open");
@@ -827,6 +973,7 @@ function bindEvents() {
   });
   document.querySelector("#clearConsole").addEventListener("click", () => {
     cancelRun(consoleOutput);
+    setRunFeedback(consoleOutput);
     consoleOutput.textContent = "";
     runMeta.textContent = "已清空";
     runMeta.className = "run-meta";
@@ -834,15 +981,51 @@ function bindEvents() {
   document.querySelector("#clearStdin").addEventListener("click", () => {
     stdinInput.value = "";
   });
-  document.querySelector("#submitTask").addEventListener("click", submitTask);
+  submitButton.addEventListener("click", submitTask);
+  for (const button of [locateButton, focusLocateButton]) {
+    button.addEventListener("click", () => locateCompilerError(button));
+  }
+  lessonArticle.addEventListener("click", async event => {
+    if (event.target.closest("#goToEditor")) {
+      practiceColumn.scrollIntoView({ block: "start" });
+      codeEditor.focus({ preventScroll: true });
+      return;
+    }
+    const projectButton = event.target.closest("#downloadProject");
+    if (projectButton) {
+      projectButton.disabled = true;
+      const status = document.querySelector("#projectStatus");
+      status.textContent = "正在打包";
+      try {
+        download(await buildTaskManagerZip(), "java-task-manager.zip");
+        status.textContent = "";
+      } catch {
+        status.textContent = "下载失败，请重试。";
+      } finally {
+        projectButton.disabled = false;
+      }
+      return;
+    }
+    if (!event.target.closest("#downloadLessonCode")) return;
+    const url = URL.createObjectURL(new Blob([codeEditor.value], { type: "text/plain;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = getRunInstruction(getCurrentLesson()) ? "lesson-" + (currentLessonIndex + 1) + ".txt" : "Main.java";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30_000);
+  });
   nextLessonButton.addEventListener("click", () => {
     const lessonIndex = Number(nextLessonButton.dataset.lessonIndex || -1);
     if (Number.isInteger(lessonIndex) && lessonIndex >= 0 && !isLessonLocked(lessonIndex)) {
       loadLesson(lessonIndex);
+      setCatalog(false);
+      if (stackedLayout.matches) showCurrentTask();
     }
   });
   resetProgress.addEventListener("click", () => {
-    if ((completedLessons > 0 || hasSavedDrafts()) && !window.confirm("确认重置学习进度？")) return;
+    if ((completedLessons > 0 || draftStore.hasDrafts()) && !window.confirm("确认重置学习进度？")) return;
 
     progressResetId = crypto.randomUUID?.() ?? String(Date.now());
     try {
@@ -850,7 +1033,7 @@ function bindEvents() {
     } catch {
       // The current tab can still reset its progress.
     }
-    clearDrafts();
+    draftStore.reset(progressResetId);
     saveProgress(0);
     loadLesson(0);
     consoleOutput.textContent = `Progress reset.\nLoaded: 1. ${getCurrentLesson().title}`;
@@ -864,15 +1047,23 @@ function bindEvents() {
   });
   window.addEventListener("resize", syncAnswerDrawerBounds);
   window.addEventListener("storage", syncStoredChanges);
-  window.addEventListener("pagehide", () => writeStoredDrafts(true));
+  window.addEventListener("pagehide", () => draftStore.retry());
 }
 
 function boot() {
   completedLessons = readStoredProgress();
   setProgress(completedLessons);
+  if (!usesLocalRunner) document.querySelector("#submitLabel").textContent = "检查练习";
   setTheme(readStoredTheme());
-  loadLesson(0);
+  let resumeIndex = 0;
+  try {
+    const savedId = localStorage.getItem(lastLessonStorageKey);
+    const savedIndex = getLessonContents().findIndex((lesson) => lesson?.id === savedId);
+    if (savedIndex >= 0 && !isLessonLocked(savedIndex)) resumeIndex = savedIndex;
+  } catch {}
+  loadLesson(resumeIndex);
   bindEvents();
+  draftStore.retry();
   syncAnswerDrawerBounds();
 }
 

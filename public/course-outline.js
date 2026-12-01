@@ -5,7 +5,7 @@ window.COURSE_GROUPS = [
       { title: "你好 Java (Hello World)", subtitle: "输出第一句话", active: true },
       { title: "Java 程序怎样跑起来", subtitle: "源码、编译、运行", locked: true },
       { title: "数据与盒子 (变量声明)", subtitle: "保存数字和文字", locked: true },
-      { title: "基本类型与引用类型", subtitle: "值、地址和默认值", locked: true },
+      { title: "基本类型与引用类型", subtitle: "值、对象引用和默认值", locked: true },
       { title: "运算符进阶", subtitle: "计算、比较、逻辑", locked: true },
       { title: "类型转换", subtitle: "自动、强制和精度", locked: true },
       { title: "字符串基础", subtitle: "拼接、比较和格式化", locked: true },
@@ -22,7 +22,7 @@ window.COURSE_GROUPS = [
       { title: "循环的中断与继续", subtitle: "break 与 continue", locked: true },
       { title: "方法入门", subtitle: "把代码打包复用", locked: true },
       { title: "参数与返回值", subtitle: "输入和输出", locked: true },
-      { title: "递归初识", subtitle: "自己调用自己", locked: true }
+      { title: "独立练习：成绩汇总", subtitle: "把基础语法连成一个程序", locked: true }
     ]
   },
   {
@@ -35,7 +35,7 @@ window.COURSE_GROUPS = [
       { title: "映射字典 (Map 入门)", subtitle: "用 key 找 value", locked: true },
       { title: "迭代与遍历", subtitle: "for-each 和 Iterator", locked: true },
       { title: "排序与比较器", subtitle: "Comparable 与 Comparator", locked: true },
-      { title: "安全读取与边界", subtitle: "避免越界和空值", locked: true }
+      { title: "独立练习：菜单点单", subtitle: "用数组和循环处理连续输入", locked: true }
     ]
   },
   {

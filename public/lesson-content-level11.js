@@ -304,6 +304,7 @@ class OrderController {
   },
   {
     id: "level11-3-docker-intro",
+    revisedTask: true,
     title: "Docker 入门",
     subtitle: "把应用装进容器",
     intro: [
@@ -313,7 +314,7 @@ class OrderController {
       "Docker 不是魔法。应用的端口、配置、日志仍然要想清楚。比如容器内应用监听 8080，外部访问时还需要通过 `-p 8080:8080` 做端口映射；配置也应该用环境变量或启动参数注入。"
     ],
     syntax: [
-      "`FROM eclipse-temurin:17-jre` 选择一个包含 Java 运行时的基础镜像。",
+      "`FROM eclipse-temurin:25-jre` 选择一个包含 Java 运行时的基础镜像。",
       "`WORKDIR /app` 设置容器里的工作目录。",
       "`COPY target/app.jar app.jar` 把本地构建产物复制到镜像中。",
       "`EXPOSE 8080` 声明应用在容器内使用的端口，主要起文档提示作用。",
@@ -323,7 +324,7 @@ class OrderController {
       "`docker ps`、`docker logs`、`docker stop` 分别用于查看容器、查看日志、停止容器。"
     ],
     exampleCode: `# 文件：Dockerfile
-FROM eclipse-temurin:17-jre
+FROM eclipse-temurin:25-jre
 
 WORKDIR /app
 COPY target/order-service.jar app.jar
@@ -339,7 +340,7 @@ docker run --rm --name order-service -p 8080:8080 order-service:1.0
 
 # 查看日志
 docker logs order-service`,
-    task: "补全一个最小 Dockerfile 和运行命令：使用 eclipse-temurin:17-jre，工作目录为 /app，把 target/order-service.jar 复制为 app.jar，声明 8080 端口，用 java -jar app.jar 启动，并写出 build 与 run 命令。",
+    task: "补全一个最小 Dockerfile 和运行命令：使用 eclipse-temurin:25-jre，工作目录为 /app，把 target/order-service.jar 复制为 app.jar，声明 8080 端口，用 java -jar app.jar 启动，并写出 build 与 run 命令。",
     starterCode: `# 文件：Dockerfile
 FROM
 
@@ -353,7 +354,7 @@ ENTRYPOINT
 
 # TODO: 启动容器，容器名 order-service，映射 8080:8080`,
     answerCode: `# 文件：Dockerfile
-FROM eclipse-temurin:17-jre
+FROM eclipse-temurin:25-jre
 
 WORKDIR /app
 COPY target/order-service.jar app.jar
@@ -367,7 +368,7 @@ docker build -t order-service:1.0 .
 # 启动容器，容器名 order-service，映射 8080:8080
 docker run --rm --name order-service -p 8080:8080 order-service:1.0`,
     checks: [
-      "Dockerfile 是否从 `eclipse-temurin:17-jre` 开始。",
+      "Dockerfile 是否从 `eclipse-temurin:25-jre` 开始。",
       "是否设置了 `WORKDIR /app`，让后续路径更清楚。",
       "是否把 `target/order-service.jar` 复制为容器内的 `app.jar`。",
       "是否声明了 `EXPOSE 8080`。",
@@ -529,6 +530,7 @@ sudo journalctl -u order-service -f`,
   },
   {
     id: "level11-5-ci-cd-intro",
+    revisedTask: true,
     title: "CI/CD 初识",
     subtitle: "自动测试和发布",
     intro: [
@@ -566,11 +568,11 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '25'
 
       - run: mvn -B test
       - run: mvn -B package -DskipTests`,
-    task: "补全一个 GitHub Actions 工作流：名称 Java CI，在 push 和 pull_request 到 main 时触发，使用 ubuntu-latest，先 checkout，再安装 Temurin JDK 17，然后执行 mvn -B test 和 mvn -B package -DskipTests。",
+    task: "补全一个 GitHub Actions 工作流：名称 Java CI，在 push 和 pull_request 到 main 时触发，使用 ubuntu-latest，先 checkout，再安装 Temurin JDK 25，然后执行 mvn -B test 和 mvn -B package -DskipTests。",
     starterCode: `# 文件：.github/workflows/java-ci.yml
 name:
 
@@ -613,7 +615,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '25'
 
       - run: mvn -B test
       - run: mvn -B package -DskipTests`,
@@ -623,7 +625,7 @@ jobs:
       "是否在 pull_request 到 main 时触发。",
       "job 是否运行在 `ubuntu-latest`。",
       "是否先执行 `actions/checkout@v4` 再安装 Java。",
-      "是否安装 Temurin JDK 17。",
+      "是否安装 Temurin JDK 25。",
       "是否先测试再打包，避免打包掩盖测试失败。"
     ],
     commonMistakes: [
