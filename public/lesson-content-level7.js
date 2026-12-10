@@ -581,6 +581,7 @@ public class Main {
   },
   {
     id: "level7-5-http-client",
+    cloudRunNote: "提示：云端沙箱禁止访问外部网络，运行可能报网络错误；可下载 Main.java 在本机执行，或直接「提交验证」检查编译与代码结构。",
     title: "HTTP Client",
     subtitle: "请求外部接口",
     intro: [

@@ -97,8 +97,16 @@ export function gradeJavaLesson(lesson, code) {
       (!/\bclass\s+Main\b/.test(source) || !/\bpublic\s+static\s+void\s+main\s*\(\s*String\s*(?:(?:\[\s*\]|\.\.\.)\s*[\w$]+|[\w$]+\s*\[\s*\])\s*\)/.test(source))) {
     return { ok: false, message: "请保留 Main 类和完整的 Java 入口方法。" };
   }
-  if (!requirements.every((rule) => typeof rule === "function" ? rule(source) : rule.test(source))) {
-    return { ok: false, message: "还有任务要求未满足。请对照本关检查项核对答案。" };
+  const passedCount = requirements.filter((rule) => (typeof rule === "function" ? rule(source) : rule.test(source))).length;
+  if (passedCount < requirements.length) {
+    const remaining = requirements.length - passedCount;
+    return {
+      ok: false,
+      message:
+        passedCount === 0
+          ? "尚未满足本关核心要求，请对照「本关任务」与「本关检查项」补全代码。"
+          : `已满足 ${passedCount}/${requirements.length} 项核心要求，还有 ${remaining} 项未通过。请展开「本关检查项」逐条核对。`
+    };
   }
   return { ok: true };
 }

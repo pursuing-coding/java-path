@@ -185,7 +185,7 @@ public class Main {
   {
     id: "level2-while-loop",
     revisedTask: true,
-    practiceHint: "先手算 n = 1。循环如果用了 < n，最后一个数会被漏掉。",
+    practiceHint: "先手算 n = 1。循环如果用了 `< n`，最后一个数会被漏掉；注意前缀 `总和: ` 是英文冒号加空格。",
     runCases: [
       {"label": "包含最后一个数", "stdin": "5", "expectedOutput": "总和: 15"},
       {"label": "空循环", "stdin": "0", "expectedOutput": "总和: 0"},
@@ -501,7 +501,7 @@ public class Main {
   {
     id: "level2-parameters-return-values",
     revisedTask: true,
-    practiceHint: "计算方法只负责 return，不在里面打印。试一下负数和 0。",
+    practiceHint: "计算方法只负责 `return`，不在里面打印。试一下负数和 0，注意前缀 `翻倍后: ` 是英文冒号加空格。",
     runCases: [
       {"label": "普通输入", "stdin": "7", "expectedOutput": "翻倍后: 14"},
       {"label": "负数", "stdin": "-4", "expectedOutput": "翻倍后: -8"},
@@ -593,13 +593,43 @@ public class Main {
       {"label": "全部未及格", "stdin": "2\n0 59", "expectedOutput": "成绩条数：2\n及格人数：0"}
     ],
     title: "独立练习：成绩汇总",
-    subtitle: "方法在更小的问题上调用自己",
-    intro: ["先让程序读一条成绩并能判定及格，再把动作放进循环。用几组输入验证边界。"],
-    syntax: ["先读条数，然后每轮读取一个成绩。", "把是否及格抽成方法，就能分别检查 59 和 60。"],
-    exampleCode: `static boolean isPositive(int value) {
-    return value > 0;
+    subtitle: "把输入、循环、分支和方法连成完整程序",
+    intro: [
+      "前面几关分别练了条件分支、循环和自定义方法，这一关要把它们从空白 `main` 串成一个完整的小程序。拿到需求后先别急着写循环，先理清输入顺序：第一个数字是条数 `n`，后面紧跟 `n` 个成绩。",
+      "写统计程序时，先把「计数值」在循环外初始化为 0（例如 `int passing = 0;`），再在每轮读取一个成绩并决定是否累加。这样即使 `n` 是 0（空成绩单），循环执行 0 次，输出依然正确。",
+      "把「判断是否及格」单独抽成 `static boolean isPassing(int score)`，可以让 `main` 的主流程保持清晰，也方便你聚焦核对 59 和 60 这类临界值。"
+    ],
+    syntax: [
+      "先读入条数 `int count = input.nextInt();`，再用 `for (int i = 0; i < count; i++)` 精确读取 `count` 个成绩。",
+      "计数器变量 `int passing = 0;` 必须声明在循环外面，否则每轮都会被重置。",
+      "用 `static boolean isPassing(int score)` 封装判定逻辑，返回 `score >= 60`。",
+      "边界值 `60` 属于及格，所以判断条件要写 `>= 60` 而不是 `> 60`。",
+      "当 `count == 0` 时循环体不会执行，程序直接输出 `成绩条数：0` 和 `及格人数：0`。"
+    ],
+    exampleCode: `import java.util.Scanner;
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner input = new Scanner(System.in);
+        int days = input.nextInt();
+        int warmDays = 0;
+
+        for (int i = 0; i < days; i++) {
+            int temp = input.nextInt();
+            if (isAboveZero(temp)) {
+                warmDays++;
+            }
+        }
+
+        System.out.println("记录天数：" + days);
+        System.out.println("零上天数：" + warmDays);
+    }
+
+    static boolean isAboveZero(int value) {
+        return value > 0;
+    }
 }`,
-    task: "从空白 main 写成绩汇总。先读成绩条数 n（0 到 100），再读 n 个 0 到 100 的成绩。输出有效条数和及格人数，各占一行。60 分也及格。",
+    task: "从空白 `main` 写成绩汇总。先读成绩条数 `n`（0 到 100），再读 `n` 个 0 到 100 的成绩。输出有效条数和及格人数，各占一行。60 分也及格。",
     starterCode: `import java.util.Scanner;
 
 public class Main {
@@ -626,9 +656,20 @@ public class Main {
         return score >= 60;
     }
 }`,
-    checks: ["60 分算及格。", "空成绩单的及格人数为 0。"],
-    commonMistakes: ["用 > 60 会漏掉 60 分。"],
-    extra: "选学递归：方法可以调用自身。以阶乘为例，0! 和 1! 都是 1。较大的 n 可通过 n * factorial(n - 1) 缩小问题。这个写法适用于非负整数，int 只够容纳 0! 到 12!。",
+    checks: [
+      "先读取成绩条数 `n`，再循环读取恰好 `n` 个成绩。",
+      "60 分算及格，59 分不算及格。",
+      "空成绩单（`n = 0`）时输出条数 0、及格人数 0。",
+      "将及格判断抽成单独的静态方法（如 `isPassing`）。",
+      "输出标签为中文冒号「成绩条数：」与「及格人数：」，各占一行。"
+    ],
+    commonMistakes: [
+      "把及格条件写成 `score > 60`，导致刚好 60 分的学生被漏掉。",
+      "把 `int passing = 0;` 写进 `for` 循环内部，导致每轮计数清零。",
+      "循环条件误写成 `i <= count`，多读一次输入触发 `NoSuchElementException`。",
+      "把循环后的打印语句写进循环体，导致每读一个成绩就打印一次。"
+    ],
+    extra: "选学递归：方法可以调用自身。以阶乘为例，`0!` 和 `1!` 都是 `1`，较大的 `n` 可通过 `n * factorial(n - 1)` 缩小问题。递归写法要确保有明确的终止条件，并且 `int` 只够容纳 `0!` 到 `12!`。",
     sources: [
       {
         title: "Oracle Java Tutorials: Defining Methods",

@@ -691,6 +691,7 @@ public class Main {
   },
   {
     id: "level12-6-virtual-threads",
+    minJdk: 21,
     title: "虚拟线程",
     subtitle: "现代高并发模型",
     intro: [

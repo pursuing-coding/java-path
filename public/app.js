@@ -63,11 +63,15 @@ const defaultLessonContent = {
   ]
 };
 
+const backHall = document.querySelector("#backHall");
+const progressHub = document.querySelector(".progress-hub");
+const levelSidebar = document.querySelector(".level-sidebar");
 const levelList = document.querySelector("#levelList");
 const lessonArticle = document.querySelector("#lessonArticle");
 const lessonColumn = document.querySelector(".lesson-column");
 const practiceColumn = document.querySelector(".practice-column");
 const codeEditor = document.querySelector("#codeEditor");
+const editorActiveLine = document.querySelector("#editorActiveLine");
 const updateEditorCaret = attachEditorCaret(codeEditor);
 const editorModeLabel = document.querySelector("#editorModeLabel");
 const focusModeLabel = document.querySelector("#focusModeLabel");
@@ -86,6 +90,10 @@ const answerDrawer = document.querySelector("#answerDrawer");
 const answerContent = document.querySelector("#answerContent");
 const showAnswer = document.querySelector("#showAnswer");
 const closeAnswer = document.querySelector("#closeAnswer");
+const openCheatsheetButton = document.querySelector("#openCheatsheet");
+const cheatsheetModal = document.querySelector("#cheatsheetModal");
+const closeCheatsheetButton = document.querySelector("#closeCheatsheet");
+const cheatsheetGrid = document.querySelector("#cheatsheetGrid");
 const focusModal = document.querySelector("#focusModal");
 const focusStdinInput = document.querySelector("#focusStdinInput");
 const focusOutput = document.querySelector("#focusOutput");
@@ -230,8 +238,44 @@ function escapeHtml(value) {
     .replaceAll("'", "&#039;");
 }
 
+const AUTO_CODE_RE = new RegExp([
+  "\\bpublic\\s+static\\s+void\\s+main\\s*\\(\\s*String\\[\\]\\s+args\\s*\\)",
+  "\\bpublic\\s+class\\s+[A-Z][A-Za-z0-9_]*",
+  "\\b(?:javac|java)\\s+[A-Za-z_][A-Za-z0-9_.-]*(?:\\.java)?",
+  "\\bnpm\\s+(?:start|test|run\\s+[a-z:-]+)",
+  "\\bnew\\s+(?:int|long|double|boolean|char|byte|short|float|String)\\[[^\\]]*\\]",
+  "\\bnew\\s+[A-Z][A-Za-z0-9_]*(?:<[^<>]*>)?\\([^()]*\\)",
+  "\\btry-with-resources\\b",
+  "\\bif-else\\b",
+  "\\belse\\s+if\\b",
+  "\\b[A-Za-z_][A-Za-z0-9_-]*\\.(?:java|class|jar|json|csv|txt|xml|properties|yml|yaml|sql|md)\\b",
+  "\\b[A-Za-z_]\\w*(?:\\([^()]*\\))?(?:\\.[A-Za-z_]\\w*(?:\\([^()]*\\))?)+",
+  "@[A-Z][A-Za-z0-9_]*",
+  "(?<![A-Za-z0-9_])\\.(?:java|class|jar)\\b",
+  "\\b(?:List|ArrayList|LinkedList|Set|HashSet|TreeSet|Map|HashMap|TreeMap|Queue|Deque|ArrayDeque|Optional|Stream|CompletableFuture|Future|Callable|Predicate|Function|Consumer|Supplier|Comparable|Comparator|Iterator)<[^<>]+>",
+  "\\b(?:String|int|long|double|boolean|char|byte|short|float|Object)\\[\\]",
+  "\\b[a-z][A-Za-z0-9_]*\\([^()]*\\)",
+  "\\b(?:public|private|protected|static|final|void|class|interface|enum|record|extends|implements|abstract|new|this|super|return|if|else|switch|case|default|for|while|do|break|continue|try|catch|finally|throw|throws|import|package|instanceof|var|synchronized|volatile|sealed|permits|yield|int|long|double|float|boolean|char|byte|short|null|true|false|String|StringBuilder|Scanner|List|ArrayList|Map|HashMap|Set|HashSet|Optional|Runnable|Thread|Callable|Future|ExecutorService|CompletableFuture|Main|main|println|printIn|printf|javac|args)\\b",
+  "(?<=[\\s\\u4e00-\\u9fff])(?:\\{\\s*\\}|\\[\\s*\\]|==|!=|<=|>=|&&|\\|\\||->|::|;)(?=[\\s\\u4e00-\\u9fff，。、；：])"
+].join("|"), "g");
+
 function inlineCode(value) {
-  return escapeHtml(value).replace(/`([^`]+)`/g, '<span class="code-pill">$1</span>');
+  return String(value)
+    .split(/(`[^`]+`)/g)
+    .map((part) => {
+      if (part.startsWith("`") && part.endsWith("`") && part.length >= 2) {
+        return `<span class="code-pill">${escapeHtml(part.slice(1, -1))}</span>`;
+      }
+      let out = "";
+      let last = 0;
+      for (const match of part.matchAll(AUTO_CODE_RE)) {
+        out += escapeHtml(part.slice(last, match.index));
+        out += `<span class="code-pill">${escapeHtml(match[0])}</span>`;
+        last = match.index + match[0].length;
+      }
+      return out + escapeHtml(part.slice(last));
+    })
+    .join("");
 }
 
 function safeExternalUrl(value) {
@@ -279,90 +323,501 @@ function renderLevels() {
     .join("");
 }
 
+const CODE_ICON_SVG =
+  '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg>';
+const CLOSE_ICON_SVG =
+  '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>';
+const TARGET_ICON_SVG =
+  '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>';
+const ALERT_ICON_SVG =
+  '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12.5"/><circle cx="12" cy="16" r="0.8" fill="currentColor"/></svg>';
+const BOOK_ICON_SVG =
+  '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>';
+const LAYERS_ICON_SVG =
+  '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 12 12 17 22 12"/><polyline points="2 17 12 22 22 17"/></svg>';
+const SPARKLE_ICON_SVG =
+  '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2h6c0-.8.4-1.5 1-2A7 7 0 0 0 12 2Z"/></svg>';
+const CHECK_ICON_SVG =
+  '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="8.5 12.2 11 14.7 15.8 9.8"/></svg>';
+const TERMINAL_ICON_SVG =
+  '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>';
+const FILE_ICON_SVG =
+  '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><polyline points="14 2 14 8 20 8"/></svg>';
+const CROSS_MINI_SVG =
+  '<svg class="mistake-mark" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>';
+const CHECK_MINI_SVG =
+  '<svg class="check-mark" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+const LINK_ICON_SVG =
+  '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>';
+
+const CHEATSHEET_CARDS = [
+  {
+    title: "程序骨架与变量",
+    tag: "L1 · 基础",
+    code:
+      'public class Main {\n' +
+      '    public static void main(String[] args) {\n' +
+      '        int count = 3;\n' +
+      '        final double RATE = 0.85;\n' +
+      '        System.out.println(count * RATE);\n' +
+      '    }\n' +
+      '}'
+  },
+  {
+    title: "标准输入与字符串",
+    tag: "L1–L2 · I/O",
+    code:
+      'Scanner sc = new Scanner(System.in);\n' +
+      'String line = sc.nextLine().trim();\n' +
+      'int n = sc.nextInt();\n' +
+      'String s = String.format("%s:%d", line, n);\n' +
+      'boolean ok = "Java".equals(line);'
+  },
+  {
+    title: "分支、循环与方法",
+    tag: "L2–L3 · 控制流",
+    code:
+      'String grade = switch (score / 10) {\n' +
+      '    case 10, 9 -> "A";\n' +
+      '    default -> "B";\n' +
+      '};\n' +
+      'for (int x : nums) { sum += x; }\n' +
+      'static int add(int a, int b) { return a + b; }'
+  },
+  {
+    title: "类、接口与 Record",
+    tag: "L4–L6 · OOP",
+    code:
+      'record Task(String title, boolean done) {}\n' +
+      'interface Job { void run(); }\n' +
+      'class User {\n' +
+      '    private final String name;\n' +
+      '    User(String name) { this.name = name; }\n' +
+      '}'
+  },
+  {
+    title: "集合与 Stream 流水线",
+    tag: "L7–L8 · 集合",
+    code:
+      'List<String> list = new ArrayList<>();\n' +
+      'Map<String, Integer> map = new HashMap<>();\n' +
+      'map.merge(key, 1, Integer::sum);\n' +
+      'list.stream().filter(s -> !s.isBlank())\n' +
+      '    .map(String::toUpperCase).toList();'
+  },
+  {
+    title: "异常、文件与 Optional",
+    tag: "L9–L13 · 工程",
+    code:
+      'try (var br = Files.newBufferedReader(p)) {\n' +
+      '    String first = br.readLine();\n' +
+      '} catch (IOException e) {\n' +
+      '    System.err.println(e.getMessage());\n' +
+      '}\n' +
+      'Optional.ofNullable(v).orElse("default");'
+  }
+];
+
+const copyTimers = new WeakMap();
+
+async function copyText(text) {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {}
+  }
+  const helper = document.createElement("textarea");
+  helper.value = text;
+  helper.setAttribute("readonly", "");
+  helper.style.cssText = "position:fixed;top:-9999px;left:-9999px;opacity:0;";
+  document.body.append(helper);
+  helper.select();
+  let ok = false;
+  try {
+    ok = document.execCommand("copy");
+  } catch {}
+  helper.remove();
+  return ok;
+}
+
+function flashCopied(button, defaultText) {
+  const prev = copyTimers.get(button);
+  if (prev) clearTimeout(prev);
+  button.classList.add("is-copied");
+  button.textContent = "已复制";
+  copyTimers.set(
+    button,
+    setTimeout(() => {
+      button.classList.remove("is-copied");
+      button.textContent = defaultText;
+      copyTimers.delete(button);
+    }, 1400)
+  );
+}
+
+function getLevelNumber(displayIndex) {
+  let cursor = 0;
+  for (let i = 0; i < courseGroups.length; i += 1) {
+    const count = courseGroups[i].lessons.length;
+    if (displayIndex < cursor + count) return i + 1;
+    cursor += count;
+  }
+  return 1;
+}
+
 function renderLessonContent(lesson, displayIndex = currentLessonIndex) {
-  const paragraphs = (lesson.intro || []).map((text) => `<p>${inlineCode(text)}</p>`).join("");
-  const syntax = (lesson.syntax || []).map((text) => `<li>${inlineCode(text)}</li>`).join("");
-  const example = lesson.exampleCode
-    ? `<h3>示例</h3><div class="example-box"><pre><code>${escapeHtml(lesson.exampleCode)}</code></pre></div>`
-    : "";
-  const mistakes = (lesson.commonMistakes || []).length
-    ? `<h3>常见错误</h3><ul>${lesson.commonMistakes.map((text) => `<li>${inlineCode(text)}</li>`).join("")}</ul>`
-    : "";
-  const checks = (lesson.checks || []).map((text) => "<li>" + inlineCode(text) + "</li>").join("");
-  const taskChecks = checks ? '<details class="task-checks"><summary>本关检查项</summary><ul>' + checks + "</ul></details>" : "";
+  const levelNumber = getLevelNumber(displayIndex);
+  const introItems = (lesson.intro || []).filter(Boolean);
+  const syntaxItems = (lesson.syntax || []).filter(Boolean);
+  const checkItems = (lesson.checks || []).filter(Boolean);
+  const mistakeItems = (lesson.commonMistakes || []).filter(Boolean);
   const runInstruction = getRunInstruction(lesson);
   const samples = lesson.runCases ?? [];
   const primary = samples[0];
-  const sampleSection = primary ? `
-    <details class="task-checks">
-      <summary>样例与提示</summary>
-      ${primary.stdin ? `<h4>输入</h4><div class="example-box"><pre><code>${escapeHtml(primary.stdin)}</code></pre></div>` : ""}
-      <h4>输出示例</h4>
-      <div class="example-box"><pre><code>${escapeHtml(primary.expectedOutput)}</code></pre></div>
-      <p>${inlineCode(lesson.practiceHint)}</p>
-    </details>` : "";
+
+  const cloudJdkLimited = needsNewerCloudJdk(lesson);
   const runMode = runInstruction ? "在本机项目中练习"
+    : cloudJdkLimited ? "需本机 JDK " + lesson.minJdk + "+ · 结构检查"
     : usesLocalRunner && samples.length ? "本机 JDK · " + samples.length + " 组用例"
     : usesLocalRunner ? "本机 JDK · 编译检查"
-    : samples.length ? "浏览器云端 JDK 17 · " + samples.length + " 组用例"
-    : "浏览器云端 JDK 17 · 编译检查";
-  const project = displayIndex === 23 || lesson.id === "level13-4-local-task-manager"
-    ? `<details class="task-checks project-entry" id="projectEntry"${usesLocalRunner && completedLessons < 24 ? " hidden" : ""}>
-        <summary>下载本地任务管理器</summary>
-        <p>用 JDK 25 运行样例，新增任务并重开确认数据仍在。跑过测试后，自己加一个「只列待办」命令。</p>
-        <button class="soft-button" id="downloadProject" type="button">下载项目 ZIP</button>
-        <span id="projectStatus" role="status"></span>
-      </details>` : "";
-  const download = `
-    <details class="task-checks">
-      <summary>本机运行与源文件</summary>
-      ${!usesLocalRunner && !runInstruction ? '<p>当前页面默认通过云端 Judge0 JDK 17 运行并验证代码（离线时自动降级为教学预览）；如需离线本机运行，可在课程目录执行 <code>npm start</code>。</p>' : ""}
-      ${runInstruction ? "" : '<p>保存为 <code>Main.java</code>，在源码所在的目录执行 <code>java Main.java</code>。</p>'}
-      <button class="soft-button" id="downloadLessonCode" type="button">${runInstruction ? "下载练习片段" : "下载 Main.java"}</button>
-    </details>`;
+    : samples.length ? "云端 JDK 17 · " + samples.length + " 组用例"
+    : "云端 JDK 17 · 编译检查";
+
   const sampleFile = lesson.sampleFile
-    ? '<details class="task-checks"><summary>' + escapeHtml(lesson.sampleFile.name) + ' 样例</summary><div class="example-box"><pre><code>' + escapeHtml(lesson.sampleFile.contents) + "</code></pre></div></details>"
+    ? `<details class="task-checks aid-row">
+        <summary>
+          <span class="aid-title"><span class="aid-icon">${FILE_ICON_SVG}</span><span>${escapeHtml(lesson.sampleFile.name)} 样例</span></span>
+          <span class="aid-meta">样例文件</span>
+        </summary>
+        <div class="aid-body">
+          <div class="example-box"><pre><code>${escapeHtml(lesson.sampleFile.contents)}</code></pre></div>
+        </div>
+      </details>`
     : "";
-  const sources = (lesson.sources || []).length
-    ? `<div class="source-box"><strong>官方资料：</strong>${lesson.sources
-        .map((source) => `<a href="${safeExternalUrl(source.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(source.title)}</a>`)
-        .join("")}</div>`
+
+  const sampleSection = primary
+    ? `<details class="task-checks aid-row">
+        <summary>
+          <span class="aid-title"><span class="aid-icon">${SPARKLE_ICON_SVG}</span><span>样例与提示</span></span>
+          <span class="aid-meta">${primary.stdin ? "含输入" : "输出样例"}</span>
+        </summary>
+        <div class="aid-body">
+          ${primary.stdin ? `<h4>输入</h4><div class="example-box"><pre><code>${escapeHtml(primary.stdin)}</code></pre></div>` : ""}
+          <h4>输出示例</h4>
+          <div class="example-box"><pre><code>${escapeHtml(primary.expectedOutput)}</code></pre></div>
+          ${lesson.practiceHint ? `<p class="aid-hint">${inlineCode(lesson.practiceHint)}</p>` : ""}
+        </div>
+      </details>`
+    : "";
+
+  const taskChecks = checkItems.length
+    ? `<details class="task-checks aid-row">
+        <summary>
+          <span class="aid-title"><span class="aid-icon">${CHECK_ICON_SVG}</span><span>本关检查项</span></span>
+          <span class="aid-meta">${checkItems.length} 项</span>
+        </summary>
+        <div class="aid-body">
+          <ul class="aid-check-list">${checkItems.map((text) => `<li>${CHECK_MINI_SVG}<span>${inlineCode(text)}</span></li>`).join("")}</ul>
+        </div>
+      </details>`
+    : "";
+
+  const topAids = [sampleFile, sampleSection, taskChecks].filter(Boolean).join("");
+
+  const introSection = introItems.length
+    ? `<section class="lesson-section lesson-intro">
+        <div class="section-head">
+          <span class="section-icon">${BOOK_ICON_SVG}</span>
+          <h3>核心概念</h3>
+        </div>
+        <div class="intro-prose">${introItems.map((text) => `<p>${inlineCode(text)}</p>`).join("")}</div>
+      </section>`
+    : "";
+
+  const syntaxSection = syntaxItems.length
+    ? `<section class="lesson-section lesson-syntax">
+        <div class="section-head">
+          <span class="section-icon">${LAYERS_ICON_SVG}</span>
+          <h3>语法拆解</h3>
+          <span class="section-count">${syntaxItems.length} 条要点</span>
+        </div>
+        <div class="syntax-card">
+          <ol class="syntax-list">
+            ${syntaxItems
+              .map(
+                (text, idx) => `
+                  <li class="syntax-item">
+                    <span class="syntax-num">${String(idx + 1).padStart(2, "0")}</span>
+                    <span class="syntax-text">${inlineCode(text)}</span>
+                  </li>`
+              )
+              .join("")}
+          </ol>
+        </div>
+      </section>`
+    : "";
+
+  const exampleSection = lesson.exampleCode
+    ? `<section class="lesson-section lesson-example">
+        <div class="section-head">
+          <span class="section-icon">${CODE_ICON_SVG}</span>
+          <h3>示例代码</h3>
+        </div>
+        <div class="example-shell">
+          <div class="code-bar">
+            <span>${runInstruction ? "示例片段" : "Main.java"}</span>
+            <button class="copy-code-btn" type="button" data-copy-example>复制</button>
+          </div>
+          <pre><code>${highlightJava(lesson.exampleCode)}</code></pre>
+        </div>
+      </section>`
+    : "";
+
+  const extraSection = lesson.extra
+    ? `<div class="extra-box">
+        <span class="extra-label">${SPARKLE_ICON_SVG}拓展思考</span>
+        <p>${inlineCode(lesson.extra)}</p>
+      </div>`
+    : "";
+
+  const mistakesSection = mistakeItems.length
+    ? `<div class="mistakes-box">
+        <span class="mistakes-label">${ALERT_ICON_SVG}常见错误</span>
+        <ul class="mistakes-list">${mistakeItems.map((text) => `<li>${CROSS_MINI_SVG}<span>${inlineCode(text)}</span></li>`).join("")}</ul>
+      </div>`
+    : "";
+
+  const project = displayIndex === 23 || lesson.id === "level13-4-local-task-manager"
+    ? `<details class="task-checks aid-row project-entry" id="projectEntry"${usesLocalRunner && completedLessons < 24 ? " hidden" : ""}>
+        <summary>
+          <span class="aid-title"><span class="aid-icon">${FILE_ICON_SVG}</span><span>下载本地任务管理器</span></span>
+          <span class="aid-meta">项目 ZIP</span>
+        </summary>
+        <div class="aid-body">
+          <p>用 JDK 25 运行样例，新增任务并重开确认数据仍在。跑过测试后，自己加一个「只列待办」命令。</p>
+          <button class="soft-button" id="downloadProject" type="button">下载项目 ZIP</button>
+          <span id="projectStatus" role="status"></span>
+        </div>
+      </details>`
+    : "";
+
+  const download = `
+    <details class="task-checks aid-row">
+      <summary>
+        <span class="aid-title"><span class="aid-icon">${TERMINAL_ICON_SVG}</span><span>本机运行与源文件</span></span>
+        <span class="aid-meta">${runInstruction ? "代码片段" : "Main.java"}</span>
+      </summary>
+      <div class="aid-body">
+        ${!usesLocalRunner && !runInstruction ? '<p>当前页面默认通过云端 Judge0 JDK 17 运行并验证代码（离线时自动降级为教学预览）；如需离线本机运行，可在课程目录执行 <code>npm start</code>。</p>' : ""}
+        ${runInstruction ? "" : '<p>保存为 <code>Main.java</code>，在源码所在的目录执行 <code>java Main.java</code>。</p>'}
+        <button class="soft-button" id="downloadLessonCode" type="button">${runInstruction ? "下载练习片段" : "下载 Main.java"}</button>
+      </div>
+    </details>`;
+
+  const bottomTools = [project, download].filter(Boolean).join("");
+
+  const sourcesSection = (lesson.sources || []).length
+    ? `<div class="source-box">
+        <span class="source-label">${LINK_ICON_SVG}官方资料</span>
+        <div class="source-links">${lesson.sources
+          .map((source) => `<a href="${safeExternalUrl(source.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(source.title)} <span aria-hidden="true">↗</span></a>`)
+          .join("")}</div>
+      </div>`
     : "";
 
   lessonArticle.innerHTML = `
-    <h1 tabindex="-1">${displayIndex + 1}. ${escapeHtml(lesson.title)}</h1>
-    <h2>${escapeHtml(lesson.subtitle)}</h2>
+    <header class="lesson-header">
+      <div class="lesson-eyebrow">
+        <span class="eyebrow-level">LEVEL ${levelNumber}</span>
+        <span class="eyebrow-sep" aria-hidden="true">·</span>
+        <span class="eyebrow-step">第 ${String(displayIndex + 1).padStart(2, "0")} / ${totalLessons} 关</span>
+        <span class="eyebrow-mode">${escapeHtml(runMode)}</span>
+      </div>
+      <h1 tabindex="-1">${displayIndex + 1}. ${escapeHtml(lesson.title)}</h1>
+      <h2>${escapeHtml(lesson.subtitle)}</h2>
+    </header>
     <div class="task-box">
-      <span class="task-label">任务</span>
+      <span class="task-label">${TARGET_ICON_SVG}本关任务</span>
       <p>${inlineCode(lesson.task || "")}</p>
       <p class="lesson-run-mode">${escapeHtml(runMode)}</p>
       <button class="link-button" id="goToEditor" type="button">跳到编辑区</button>
     </div>
-    ${runInstruction ? "<p>" + inlineCode(runInstruction) + "</p>" : ""}
-    ${sampleFile}
-    ${sampleSection}
-    ${project}
-    ${download}
-    ${taskChecks}
-    ${paragraphs}
-    <h3>语法拆解</h3>
-    <ul>${syntax}</ul>
-    ${example}
-    ${lesson.extra ? `<details class="task-checks"><summary>拓展阅读</summary><p>${inlineCode(lesson.extra)}</p></details>` : ""}
-    ${mistakes}
-    ${sources}
+    ${runInstruction ? `<div class="run-note-box">${inlineCode(runInstruction)}</div>` : ""}
+    ${topAids ? `<div class="aids-group">${topAids}</div>` : ""}
+    ${introSection}
+    ${syntaxSection}
+    ${exampleSection}
+    ${extraSection}
+    ${mistakesSection}
+    ${bottomTools ? `<div class="aids-group tools-group">${bottomTools}</div>` : ""}
+    ${sourcesSection}
   `;
 }
 
 function renderAnswerContent(lesson) {
+  const code = lesson.answerCode || answerCode;
+  const modeLabel = getRunInstruction(lesson) ? "参考片段" : "Main.java · 参考实现";
+  const checks = (lesson.checks || []).filter(Boolean);
   answerContent.innerHTML = `
-    <p>${inlineCode((lesson.checks || [])[0] || "参考下面的写法完成当前任务。")}</p>
-    <pre><code>${escapeHtml(lesson.answerCode || answerCode)}</code></pre>
-    ${(lesson.checks || [])
-      .slice(1)
-      .map((check) => `<p>${inlineCode(check)}</p>`)
-      .join("")}
+    <div class="answer-code-box">
+      <div class="code-bar">
+        <span>${modeLabel}</span>
+        <div class="code-bar-actions">
+          <button class="copy-code-btn" type="button" data-copy-answer>复制代码</button>
+          <button class="apply-code-btn" type="button" data-apply-answer>填入编辑器</button>
+        </div>
+      </div>
+      <pre><code>${highlightJava(code)}</code></pre>
+    </div>
+    ${
+      checks.length
+        ? `<div class="answer-points">
+            <span class="answer-points-label">${CHECK_ICON_SVG}核对要点</span>
+            <ul class="answer-checks">${checks.map((check) => `<li>${CHECK_MINI_SVG}<span>${inlineCode(check)}</span></li>`).join("")}</ul>
+          </div>`
+        : ""
+    }
   `;
+}
+
+function renderCheatsheet() {
+  if (!cheatsheetGrid) return;
+  cheatsheetGrid.innerHTML = CHEATSHEET_CARDS.map(
+    (card) => `
+      <section class="cheat-card">
+        <div class="cheat-head">
+          <span class="cheat-title">${escapeHtml(card.title)}</span>
+          <span class="cheat-tag">${escapeHtml(card.tag)}</span>
+        </div>
+        <pre><code>${highlightJava(card.code)}</code></pre>
+      </section>
+    `
+  ).join("");
+}
+
+let cheatsheetCloseTimer = null;
+
+function setCheatsheetOpen(open, { immediate = false } = {}) {
+  if (!cheatsheetModal) return;
+  if (cheatsheetCloseTimer) {
+    clearTimeout(cheatsheetCloseTimer);
+    cheatsheetCloseTimer = null;
+  }
+  const reduceMotion = immediate || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (open) {
+    setAnswerDrawer(false);
+    cheatsheetModal.classList.remove("is-closing");
+    cheatsheetModal.hidden = false;
+    openCheatsheetButton?.classList.add("is-active");
+    openCheatsheetButton?.setAttribute("aria-expanded", "true");
+    closeCheatsheetButton?.focus();
+    return;
+  }
+  openCheatsheetButton?.classList.remove("is-active");
+  openCheatsheetButton?.setAttribute("aria-expanded", "false");
+  if (cheatsheetModal.hidden) return;
+  if (reduceMotion) {
+    cheatsheetModal.classList.remove("is-closing");
+    cheatsheetModal.hidden = true;
+    openCheatsheetButton?.focus();
+    return;
+  }
+  cheatsheetModal.classList.add("is-closing");
+  cheatsheetCloseTimer = setTimeout(() => {
+    cheatsheetCloseTimer = null;
+    cheatsheetModal.classList.remove("is-closing");
+    cheatsheetModal.hidden = true;
+    openCheatsheetButton?.focus();
+  }, 105);
+}
+
+const disclosureAnims = new WeakMap();
+
+function animateDisclosure(details) {
+  const body = details.querySelector(".aid-body");
+  if (!body || matchMedia("(prefers-reduced-motion: reduce)").matches || typeof body.animate !== "function") {
+    details.open = !details.open;
+    return;
+  }
+  const prev = disclosureAnims.get(details);
+  if (prev) prev.cancel();
+
+  const ease = "cubic-bezier(0.22, 1, 0.36, 1)";
+  if (details.open) {
+    const startHeight = body.offsetHeight;
+    details.classList.add("is-closing");
+    const anim = body.animate(
+      [
+        { height: `${startHeight}px`, opacity: 1, paddingTop: "2px", paddingBottom: "13px" },
+        { height: "0px", opacity: 0, paddingTop: "0px", paddingBottom: "0px" }
+      ],
+      { duration: 210, easing: ease }
+    );
+    disclosureAnims.set(details, anim);
+    anim.onfinish = () => {
+      details.open = false;
+      details.classList.remove("is-closing");
+      disclosureAnims.delete(details);
+    };
+    anim.oncancel = () => {
+      details.classList.remove("is-closing");
+    };
+    return;
+  }
+
+  details.classList.remove("is-closing");
+  details.open = true;
+  const endHeight = body.scrollHeight;
+  const anim = body.animate(
+    [
+      { height: "0px", opacity: 0, paddingTop: "0px", paddingBottom: "0px" },
+      { height: `${endHeight}px`, opacity: 1, paddingTop: "2px", paddingBottom: "13px" }
+    ],
+    { duration: 240, easing: ease }
+  );
+  disclosureAnims.set(details, anim);
+  anim.onfinish = () => {
+    disclosureAnims.delete(details);
+  };
+}
+
+function applyAnswerToEditor() {
+  const code = getCurrentLesson().answerCode || answerCode;
+  setAnswerDrawer(false);
+  codeEditor.focus({ preventScroll: true });
+  codeEditor.setSelectionRange(0, codeEditor.value.length);
+  replaceSelection(codeEditor, code);
+  codeEditor.scrollTop = 0;
+  codeEditor.scrollLeft = 0;
+  syncEditorChrome(codeEditor, editorLines);
+}
+
+let lastActiveScrollTop = 0;
+
+function updateActiveLine(textarea = codeEditor, { glide = false } = {}) {
+  if (!editorActiveLine) return;
+  if (document.activeElement !== textarea) {
+    editorActiveLine.hidden = true;
+    editorActiveLine.classList.remove("is-gliding");
+    return;
+  }
+  const style = getComputedStyle(textarea);
+  const paddingTop = parseFloat(style.paddingTop) || 16;
+  const lineHeight = parseFloat(style.lineHeight) || 22;
+  const pos = textarea.selectionStart ?? 0;
+  const lineIndex = textarea.value.slice(0, pos).split("\n").length - 1;
+  const scrolled = textarea.scrollTop !== lastActiveScrollTop;
+  lastActiveScrollTop = textarea.scrollTop;
+  const top = paddingTop + lineIndex * lineHeight - textarea.scrollTop;
+  const visible = top + lineHeight > 0 && top < textarea.clientHeight;
+  const wasHidden = editorActiveLine.hidden;
+  editorActiveLine.classList.toggle("is-gliding", glide && !scrolled && !wasHidden);
+  editorActiveLine.hidden = !visible;
+  if (visible) {
+    editorActiveLine.style.height = `${lineHeight}px`;
+    editorActiveLine.style.transform = `translateY(${top}px)`;
+  }
 }
 
 function updateLineNumbers(textarea, lineNode) {
@@ -387,6 +842,7 @@ function syncLineScroll(textarea, lineNode, highlightNode = editorHighlight) {
     highlightNode.scrollTop = textarea.scrollTop;
     highlightNode.scrollLeft = textarea.scrollLeft;
   }
+  updateActiveLine(textarea);
 }
 
 function syncEditorChrome(textarea, lineNode) {
@@ -398,15 +854,27 @@ function syncEditorChrome(textarea, lineNode) {
 
 function syncAnswerDrawerBounds() {
   if (!lessonColumn || !practiceColumn) return;
+  const root = document.documentElement.style;
+  if (stackedLayout.matches) {
+    root.removeProperty("--answer-drawer-top");
+    root.removeProperty("--answer-drawer-left");
+    root.removeProperty("--answer-drawer-right");
+    root.removeProperty("--answer-drawer-bottom");
+    return;
+  }
 
   const lessonRect = lessonColumn.getBoundingClientRect();
-  const practiceRect = practiceColumn.getBoundingClientRect();
-  const left = Math.max(12, document.querySelector(".study-grid").getBoundingClientRect().left);
-  const safeRight = Math.min(lessonRect.right, practiceRect.left - 8);
-  const right = Math.max(0, window.innerWidth - safeRight);
+  const sidebarRect = levelSidebar?.getBoundingClientRect();
+  const sidebarDocked = Boolean(sidebarRect && sidebarRect.width > 0 && !studyGrid.classList.contains("catalog-open"));
+  const top = lessonRect.top;
+  const left = sidebarDocked ? sidebarRect.left : lessonRect.left;
+  const right = Math.max(0, window.innerWidth - lessonRect.right);
+  const bottom = Math.max(0, window.innerHeight - lessonRect.bottom);
 
-  document.documentElement.style.setProperty("--answer-drawer-left", `${left}px`);
-  document.documentElement.style.setProperty("--answer-drawer-right", `${right}px`);
+  root.setProperty("--answer-drawer-top", `${top}px`);
+  root.setProperty("--answer-drawer-left", `${left}px`);
+  root.setProperty("--answer-drawer-right", `${right}px`);
+  root.setProperty("--answer-drawer-bottom", `${bottom}px`);
 }
 
 function renderDraftFeedback() {
@@ -445,9 +913,11 @@ function setCatalog(open) {
   studyGrid.classList.toggle("catalog-open", open);
 }
 
+let hasBootedLesson = false;
+
 function showCurrentTask() {
   const heading = lessonArticle.querySelector("h1");
-  heading?.scrollIntoView({ block: "start" });
+  heading?.scrollIntoView({ block: "start", behavior: "smooth" });
   heading?.focus({ preventScroll: true });
 }
 
@@ -466,6 +936,14 @@ function loadLesson(index) {
   const lesson = getCurrentLesson();
   renderLevels();
   renderLessonContent(lesson, index);
+  if (hasBootedLesson) {
+    lessonArticle.classList.remove("is-entering");
+    void lessonArticle.offsetWidth;
+    lessonArticle.classList.add("is-entering");
+    const activeItem = levelList.querySelector(".level-item.is-active");
+    activeItem?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+  hasBootedLesson = true;
   renderAnswerContent(lesson);
   const source = draftStore.load(lesson);
   if (codeEditor.value !== source) codeEditor.value = source;
@@ -487,6 +965,11 @@ function loadLesson(index) {
   runMeta.className = "run-meta";
   setRunFeedback(consoleOutput);
   setAnswerDrawer(false);
+  if (cheatsheetModal && !cheatsheetModal.hidden) {
+    cheatsheetModal.hidden = true;
+    openCheatsheetButton?.classList.remove("is-active");
+    openCheatsheetButton?.setAttribute("aria-expanded", "false");
+  }
   if (usesLocalRunner) hideNextLessonAction();
   else setNextLessonAction(index + 1);
   syncAnswerDrawerBounds();
@@ -498,6 +981,7 @@ function setProgress(nextCompletedLessons) {
   progressText.textContent = `${completedCount}/${totalLessons} 关`;
   progressPercent.textContent = `${percent}%`;
   progressBar.style.width = `${percent}%`;
+  progressHub?.classList.toggle("is-complete", percent >= 100);
   updateResetButtonState(completedCount);
 }
 
@@ -562,22 +1046,25 @@ function syncStoredChanges(event) {
 }
 
 function setAnswerDrawer(open) {
-  if (open) syncAnswerDrawerBounds();
+  if (open) {
+    if (studyGrid.classList.contains("catalog-open")) setCatalog(false);
+    syncAnswerDrawerBounds();
+  }
   answerDrawer.classList.toggle("is-open", open);
   answerDrawer.inert = !open;
   answerDrawer.setAttribute("aria-hidden", open ? "false" : "true");
   showAnswer.classList.toggle("is-active", open);
   showAnswer.setAttribute("aria-pressed", open ? "true" : "false");
   showAnswer.innerHTML = open
-    ? '<span class="button-glyph">×</span> 隐藏答案'
-    : '<span class="button-glyph">?</span> 查看答案';
+    ? `${CLOSE_ICON_SVG}<span>隐藏答案</span>`
+    : `${CODE_ICON_SVG}<span>查看答案</span>`;
 }
 
 function setTheme(theme, { persist = true } = {}) {
   theme = theme === "dark" ? "dark" : "light";
   document.documentElement.dataset.theme = theme;
   if (themeColorMeta) {
-    themeColorMeta.setAttribute("content", theme === "dark" ? "#101214" : "#f7f2e9");
+    themeColorMeta.setAttribute("content", theme === "dark" ? "#090d15" : "#ebf2fc");
   }
   if (persist) {
     try {
@@ -588,8 +1075,10 @@ function setTheme(theme, { persist = true } = {}) {
       // The current tab still supports both themes.
     }
   }
+  const label = theme === "dark" ? "切换到浅色模式" : "切换到暗色模式";
   themeToggle.setAttribute("aria-pressed", String(theme === "dark"));
-  themeToggle.innerHTML = `<span class="button-glyph">${theme === "dark" ? "☀" : "☾"}</span>`;
+  themeToggle.setAttribute("aria-label", label);
+  themeToggle.title = label;
 }
 
 function toggleLineComments(textarea) {
@@ -623,12 +1112,29 @@ function replaceSelection(textarea, value) {
   textarea.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
+const AUTO_PAIRS = { "{": "}", "(": ")", "[": "]", '"': '"', "'": "'" };
+const CLOSING_CHARS = new Set(["}", ")", "]", '"', "'"]);
+
 function autoIndentLine(textarea) {
   const start = textarea.selectionStart;
+  const end = textarea.selectionEnd;
   const value = textarea.value;
   const lineStart = start === 0 ? 0 : value.lastIndexOf("\n", start - 1) + 1;
   const currentLine = value.slice(lineStart, start);
   const baseIndent = currentLine.match(/^\s*/)?.[0] || "";
+  const prevChar = value[start - 1] || "";
+  const nextChar = value[end] || "";
+
+  if (start === end && AUTO_PAIRS[prevChar] === nextChar && (prevChar === "{" || prevChar === "[" || prevChar === "(")) {
+    const inner = `\n${baseIndent}    \n${baseIndent}`;
+    replaceSelection(textarea, inner);
+    const caretPos = start + 1 + baseIndent.length + 4;
+    textarea.setSelectionRange(caretPos, caretPos);
+    updateActiveLine(textarea);
+    updateEditorCaret();
+    return;
+  }
+
   const extraIndent = currentLine.trimEnd().endsWith("{") ? "    " : "";
   replaceSelection(textarea, `\n${baseIndent}${extraIndent}`);
 }
@@ -649,9 +1155,53 @@ function bindEditorShortcuts(textarea, runAction) {
       return;
     }
 
-    if (event.key === "Enter" && !event.altKey && !event.shiftKey) {
+    if (event.key === "Enter" && !event.altKey && !event.shiftKey && !event.ctrlKey && !event.metaKey) {
       event.preventDefault();
       autoIndentLine(textarea);
+      return;
+    }
+
+    if (!event.ctrlKey && !event.metaKey && !event.altKey) {
+      const start = textarea.selectionStart;
+      const end = textarea.selectionEnd;
+      const value = textarea.value;
+
+      if (event.key === "Backspace" && start === end && start > 0) {
+        const prev = value[start - 1];
+        const next = value[start];
+        if (AUTO_PAIRS[prev] && AUTO_PAIRS[prev] === next) {
+          event.preventDefault();
+          textarea.setSelectionRange(start - 1, start + 1);
+          replaceSelection(textarea, "");
+          return;
+        }
+      }
+
+      if (start === end && CLOSING_CHARS.has(event.key) && value[start] === event.key) {
+        if (event.key !== '"' && event.key !== "'" || value[start - 1] !== "\\") {
+          event.preventDefault();
+          textarea.setSelectionRange(start + 1, start + 1);
+          updateActiveLine(textarea);
+          updateEditorCaret();
+          return;
+        }
+      }
+
+      const close = AUTO_PAIRS[event.key];
+      if (start === end && close) {
+        const prev = value[start - 1] || "";
+        const next = value[start] || "";
+        const canPairNext = !next || /[\s)\]},;.]/.test(next);
+        const isQuote = event.key === '"' || event.key === "'";
+        const canPairPrev = !isQuote || (!/[A-Za-z0-9_\\]/.test(prev) && prev !== event.key);
+        if (canPairNext && canPairPrev) {
+          event.preventDefault();
+          replaceSelection(textarea, event.key + close);
+          textarea.setSelectionRange(start + 1, start + 1);
+          updateActiveLine(textarea);
+          updateEditorCaret();
+        }
+      }
     }
   });
 }
@@ -660,9 +1210,20 @@ function bindEditorChrome(textarea, lineNode) {
   syncEditorChrome(textarea, lineNode);
   textarea.addEventListener("input", () => syncEditorChrome(textarea, lineNode));
   textarea.addEventListener("scroll", () => syncLineScroll(textarea, lineNode));
+  for (const type of ["focus", "blur"]) {
+    textarea.addEventListener(type, () => updateActiveLine(textarea, { glide: false }));
+  }
+  for (const type of ["click", "keyup", "select"]) {
+    textarea.addEventListener(type, () => updateActiveLine(textarea, { glide: true }));
+  }
+  let resizeFrame = null;
   new ResizeObserver(() => {
-    syncLineScroll(textarea, lineNode);
-    updateEditorCaret();
+    if (resizeFrame !== null) return;
+    resizeFrame = requestAnimationFrame(() => {
+      resizeFrame = null;
+      syncLineScroll(textarea, lineNode);
+      updateEditorCaret();
+    });
   }).observe(textarea);
 }
 
@@ -672,6 +1233,10 @@ function getRunInstruction(lesson) {
     return "请在本地项目或终端使用本关对应工具运行。这里可以提交片段并检查是否满足任务要求。";
   }
   return "";
+}
+
+function needsNewerCloudJdk(lesson) {
+  return !usesLocalRunner && Number(lesson?.minJdk) > 17;
 }
 
 function cancelRun(outputNode) {
@@ -858,9 +1423,21 @@ async function runCode(sourceEditor = codeEditor, outputNode = consoleOutput, me
     return;
   }
   setRunFeedback(outputNode);
-  const runInstruction = getRunInstruction(getCurrentLesson());
+  const currentLesson = getCurrentLesson();
+  const runInstruction = getRunInstruction(currentLesson);
   if (runInstruction) {
     renderRunResult({ status: "local-exercise", stderr: runInstruction }, outputNode, metaNode);
+    return;
+  }
+  if (needsNewerCloudJdk(currentLesson)) {
+    renderRunResult(
+      {
+        status: "local-exercise",
+        stderr: `本关使用 Java ${currentLesson.minJdk}+ 新特性，云端沙箱当前为 JDK 17；可下载 Main.java 在本机 JDK ${currentLesson.minJdk}+ 运行，或直接点击「提交验证」检查代码结构与语法要点。`
+      },
+      outputNode,
+      metaNode
+    );
     return;
   }
 
@@ -906,6 +1483,12 @@ async function runCode(sourceEditor = codeEditor, outputNode = consoleOutput, me
       metaNode.textContent = "等待运行";
       metaNode.className = metaNode === runMeta ? "run-meta" : "";
       return;
+    }
+    if (!usesLocalRunner && currentLesson.cloudRunNote && result.status !== "success") {
+      result = {
+        ...result,
+        stderr: [result.stderr, currentLesson.cloudRunNote].filter(Boolean).join("\n\n")
+      };
     }
     renderRunResult(result, outputNode, metaNode);
   }
@@ -953,7 +1536,7 @@ async function submitTask() {
     return;
   }
 
-  if (!getRunInstruction(lesson)) {
+  if (!getRunInstruction(lesson) && !needsNewerCloudJdk(lesson)) {
     const controller = new AbortController();
     setPendingRun(consoleOutput, controller);
     hideNextLessonAction();
@@ -1001,6 +1584,9 @@ async function submitTask() {
       ? { ok: checkFoundationSyntax(lesson, code), message: "输出已匹配，请再用本关要求练习的写法实现。" }
       : gradeJavaLesson(lesson, code);
   } else {
+    if (needsNewerCloudJdk(lesson)) {
+      checkSummary = `已通过 Java ${lesson.minJdk}+ 代码结构与语法要点核对（云端沙箱暂为 JDK 17，建议下载 Main.java 在本机 JDK ${lesson.minJdk}+ 实测运行）。`;
+    }
     validation = gradeJavaLesson(lesson, code);
   }
 
@@ -1046,12 +1632,18 @@ function openFocusEditor() {
   setRunFeedback(focusOutput, !busy && runMeta.classList.contains("status-error") ? consoleOutput.textContent : "");
   focusHasRun = false;
   setAnswerDrawer(false);
+  if (cheatsheetModal && !cheatsheetModal.hidden) {
+    cheatsheetModal.hidden = true;
+    openCheatsheetButton?.classList.remove("is-active");
+    openCheatsheetButton?.setAttribute("aria-expanded", "false");
+  }
   const { selectionStart, selectionEnd, selectionDirection } = codeEditor;
   codeEditor.blur();
   focusModal.close();
   focusModal.showModal();
   codeEditor.focus({ preventScroll: true });
   codeEditor.setSelectionRange(selectionStart, selectionEnd, selectionDirection);
+  updateActiveLine(codeEditor);
 }
 
 function closeFocusEditor() {
@@ -1072,6 +1664,7 @@ function closeFocusEditor() {
   focusModal.close();
   focusModal.show();
   codeEditor.setSelectionRange(selectionStart, selectionEnd, selectionDirection);
+  updateActiveLine(codeEditor);
   openFocusButton.focus({ preventScroll: true });
 }
 
@@ -1143,6 +1736,44 @@ function bindEvents() {
   answerDrawer.addEventListener("keydown", (event) => {
     if (event.key === "Escape") closeAnswer.click();
   });
+  answerContent.addEventListener("click", async (event) => {
+    const copyBtn = event.target.closest("[data-copy-answer]");
+    if (copyBtn) {
+      const code = getCurrentLesson().answerCode || answerCode;
+      if (await copyText(code)) flashCopied(copyBtn, "复制代码");
+      return;
+    }
+    if (event.target.closest("[data-apply-answer]")) {
+      applyAnswerToEditor();
+    }
+  });
+  openCheatsheetButton?.addEventListener("click", () => {
+    setCheatsheetOpen(cheatsheetModal.hidden);
+  });
+  closeCheatsheetButton?.addEventListener("click", () => setCheatsheetOpen(false));
+  cheatsheetModal?.addEventListener("click", (event) => {
+    if (event.target === cheatsheetModal) setCheatsheetOpen(false);
+  });
+  cheatsheetModal?.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      setCheatsheetOpen(false);
+      return;
+    }
+    if (event.key === "Tab") {
+      const focusables = [...cheatsheetModal.querySelectorAll('button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])')];
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+  });
   document.querySelector("#clearConsole").addEventListener("click", () => {
     cancelRun(consoleOutput);
     setRunFeedback(consoleOutput);
@@ -1158,8 +1789,20 @@ function bindEvents() {
     button.addEventListener("click", () => locateCompilerError(button));
   }
   lessonArticle.addEventListener("click", async event => {
+    const summary = event.target.closest("details.aid-row > summary");
+    if (summary) {
+      event.preventDefault();
+      animateDisclosure(summary.parentElement);
+      return;
+    }
+    const copyExampleBtn = event.target.closest("[data-copy-example]");
+    if (copyExampleBtn) {
+      const code = getCurrentLesson().exampleCode || "";
+      if (code && (await copyText(code))) flashCopied(copyExampleBtn, "复制");
+      return;
+    }
     if (event.target.closest("#goToEditor")) {
-      practiceColumn.scrollIntoView({ block: "start" });
+      practiceColumn.scrollIntoView({ block: "start", behavior: "smooth" });
       codeEditor.focus({ preventScroll: true });
       return;
     }
@@ -1213,16 +1856,54 @@ function bindEvents() {
     runMeta.className = "run-meta";
   });
   themeToggle.addEventListener("click", () => {
-    const currentTheme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
-    setTheme(currentTheme === "dark" ? "light" : "dark");
-    syncAnswerDrawerBounds();
+    const applyTheme = () => {
+      const currentTheme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+      setTheme(currentTheme === "dark" ? "light" : "dark");
+      syncAnswerDrawerBounds();
+    };
+    const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reduceMotion && typeof document.startViewTransition === "function") {
+      document.documentElement.classList.add("is-theme-switching");
+      const transition = document.startViewTransition(applyTheme);
+      transition.finished.finally(() => {
+        document.documentElement.classList.remove("is-theme-switching");
+      });
+      return;
+    }
+    if (!reduceMotion) document.documentElement.classList.add("is-theme-fading");
+    applyTheme();
+    if (!reduceMotion) {
+      setTimeout(() => document.documentElement.classList.remove("is-theme-fading"), 240);
+    }
   });
+  window.addEventListener("keydown", (event) => {
+    if (["Tab", "Escape", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key)) {
+      document.documentElement.classList.add("is-keyboard-nav");
+    }
+    if (event.key === "Escape") {
+      if (cheatsheetModal && !cheatsheetModal.hidden) {
+        event.preventDefault();
+        setCheatsheetOpen(false);
+      } else if (!focusModal.matches(":modal") && answerDrawer.classList.contains("is-open")) {
+        event.preventDefault();
+        setAnswerDrawer(false);
+        showAnswer.focus();
+      }
+    }
+  });
+  window.addEventListener("pointerdown", () => {
+    document.documentElement.classList.remove("is-keyboard-nav");
+  }, { passive: true });
   window.addEventListener("resize", syncAnswerDrawerBounds);
   window.addEventListener("storage", syncStoredChanges);
   window.addEventListener("pagehide", () => draftStore.retry());
 }
 
 function boot() {
+  if (backHall && (window.location.pathname === "/" || window.location.pathname === "/index.html")) {
+    backHall.href = "https://pursuing-coding.github.io/";
+  }
+  renderCheatsheet();
   completedLessons = readStoredProgress();
   setProgress(completedLessons);
   setTheme(readStoredTheme(), { persist: false });

@@ -910,6 +910,7 @@ public class Main {
   },
   {
     id: "level6-8-pattern-matching",
+    minJdk: 21,
     title: "模式匹配",
     subtitle: "更安全的类型判断",
     intro: [

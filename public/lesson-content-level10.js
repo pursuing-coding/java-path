@@ -19,46 +19,46 @@ window.LESSON_CONTENT_LEVEL10 = [
       "不要使用默认包，也就是不要让 Java 文件没有 `package` 声明；默认包会让组件扫描和测试更难维护。",
       "启动失败时先看第一段异常和 `Caused by`，常见原因是端口占用、配置拼错或 Bean 没被扫描。"
     ],
-    exampleCode: `// 文件：src/main/java/com/example/demo/DemoApplication.java
-package com.example.demo;
+    exampleCode: `// 文件：src/main/java/com/example/shop/ShopApplication.java
+package com.example.shop;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-public class DemoApplication {
+public class ShopApplication {
     public static void main(String[] args) {
-        SpringApplication.run(DemoApplication.class, args);
+        SpringApplication.run(ShopApplication.class, args);
     }
 }
 
-// 文件：src/main/java/com/example/demo/web/PingController.java
-package com.example.demo.web;
+// 文件：src/main/java/com/example/shop/web/HealthController.java
+package com.example.shop.web;
 
 import org.springframework.core.env.Environment;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-class PingController {
+class HealthController {
     private final Environment environment;
 
-    PingController(Environment environment) {
+    HealthController(Environment environment) {
         this.environment = environment;
     }
 
-    @GetMapping("/api/ping")
-    String ping() {
-        String appName = environment.getProperty("app.name", "demo");
-        return appName + " is running";
+    @GetMapping("/api/health")
+    String health() {
+        String serviceName = environment.getProperty("service.name", "shop");
+        return serviceName + ": OK";
     }
 }
 
 // 文件：src/main/resources/application.yml
 server:
-  port: 8080
-app:
-  name: java-path`,
+  port: 8081
+service:
+  name: order-hub`,
     task: "补全一个最小 Spring Boot Web 项目：启动类放在 `com.example.demo` 根包；新增 `/api/ping` 接口；从配置中读取 `app.name`，返回 `java-path is running`。",
     starterCode: `// 文件：src/main/java/com/example/demo/DemoApplication.java
 package com.example.demo;
@@ -1525,7 +1525,7 @@ record AvatarResponse(String filename, String url) {
       "接口文档应写清请求示例、响应示例、错误格式和认证方式。",
       "不要只写成功响应；400、401、403、404 这些失败场景对调用方同样重要。"
     ],
-    exampleCode: `package com.example.demo.docs;
+    exampleCode: `package com.example.library.docs;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -1541,31 +1541,31 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @Configuration
-class OpenApiConfig {
+class LibraryOpenApiConfig {
     @Bean
-    OpenAPI courseOpenAPI() {
+    OpenAPI libraryOpenAPI() {
         return new OpenAPI()
                 .info(new Info()
-                        .title("Java Master API")
+                        .title("Library API")
                         .version("v1")
-                        .description("课程学习系统接口"));
+                        .description("图书借阅系统接口"));
     }
 }
 
 @RestController
-@RequestMapping("/api/courses")
-@Tag(name = "courses", description = "课程接口")
-class DocumentedCourseController {
-    @GetMapping("/{id}")
-    @Operation(summary = "查询课程详情", description = "根据课程 id 返回课程标题和课时数")
+@RequestMapping("/api/books")
+@Tag(name = "books", description = "图书接口")
+class BookDocController {
+    @GetMapping("/{isbn}")
+    @Operation(summary = "按 ISBN 查询图书", description = "返回书名与可借数量")
     @ApiResponse(responseCode = "200", description = "查询成功")
-    @ApiResponse(responseCode = "404", description = "课程不存在", content = @Content)
-    CourseResponse findById(@PathVariable Long id) {
-        return new CourseResponse(id, "Spring Boot", 12);
+    @ApiResponse(responseCode = "404", description = "图书不存在", content = @Content)
+    BookResponse findByIsbn(@PathVariable String isbn) {
+        return new BookResponse(isbn, "Effective Java", 4);
     }
 }
 
-record CourseResponse(Long id, String title, int hours) {
+record BookResponse(String isbn, String title, int copies) {
 }
 
 // Maven 依赖示例：
@@ -1629,7 +1629,7 @@ class OpenApiConfig {
     OpenAPI openAPI() {
         return new OpenAPI()
                 .info(new Info()
-                        .title("Java Master API")
+                        .title("java-path API")
                         .version("v1")
                         .description("课程学习系统接口"));
     }

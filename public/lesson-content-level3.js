@@ -746,7 +746,7 @@ public class Main {
   {
     id: "level3-8-safe-read-boundaries",
     revisedTask: true,
-    practiceHint: "先让一条合法输入跑通，再检查边界。遇到非整数时要读掉这个词，下一轮才会继续。",
+    practiceHint: "先让一条合法输入跑通，再检查边界。遇到非整数时要用 `input.next()` 读掉这个词，下一轮才会继续。",
     runCases: [
       {"label": "正常点单", "stdin": "2 3", "expectedOutput": "选择：面条\n选择：饺子\n点单数：2"},
       {"label": "越界与非整数", "stdin": "0 abc 4 1", "expectedOutput": "没有这个选项\n请输入数字编号\n没有这个选项\n选择：米饭\n点单数：1"},
@@ -755,14 +755,45 @@ public class Main {
     ],
     title: "独立练习：菜单点单",
     subtitle: "用数组和循环处理连续输入",
-    intro: ["每次处理一个编号，先检查输入，再访问菜单。只有选到已有菜名才增加点单数。"],
-    syntax: ["hasNext 判断是否还有内容。", "hasNextInt 检查下一项能否读取为整数。", "遇到非整数时，先用 next 消费这一项。", "用户编号从 1 开始，数组下标从 0 开始。"],
-    exampleCode: `String[] fruit = {"苹果", "香蕉"};
-int number = 2;
-if (number >= 1 && number <= fruit.length) {
-    System.out.println(fruit[number - 1]);
+    intro: [
+      "真实程序面对的用户输入很少永远“听话”。这一关把数组查表、连续读取和输入防御结合起来：程序不知道用户会输入几个词，也不知道里面会不会混进字母或越界数字。",
+      "用 `while (input.hasNext())` 可以一直读到输入结束。每轮先用 `input.hasNextInt()` 试探下一项是不是整数；如果不是，必须调用 `input.next()` 把这个非法词消费掉，否则光标会原地卡死造成死循环。",
+      "用户习惯从 `1` 开始编号（1 米饭、2 面条、3 饺子），而 Java 数组下标从 `0` 开始。所以要先确认 `number >= 1 && number <= menu.length`，再用 `menu[number - 1]` 安全取菜名并累加有效点单数。"
+    ],
+    syntax: [
+      "`while (input.hasNext())` 持续处理由空白分隔的每一项，直到输入流结束。",
+      "`input.hasNextInt()` 只检查下一项能否解析为整数，不会把输入读走。",
+      "遇到非整数时必须调用 `input.next()` 丢弃该词，再 `continue` 进入下一轮。",
+      "先检查范围 `number < 1 || number > menu.length`，再通过 `menu[number - 1]` 取值，避免数组越界。",
+      "只有命中有效菜品时才执行 `orders++`，空输入时循环 0 次，最终输出 `点单数：0`。"
+    ],
+    exampleCode: `import java.util.Scanner;
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner input = new Scanner(System.in);
+        String[] fruits = {"苹果", "香蕉"};
+        int picked = 0;
+
+        while (input.hasNext()) {
+            if (!input.hasNextInt()) {
+                input.next();
+                System.out.println("无效输入");
+                continue;
+            }
+            int code = input.nextInt();
+            if (code < 1 || code > fruits.length) {
+                System.out.println("编号不存在");
+                continue;
+            }
+            System.out.println("已选：" + fruits[code - 1]);
+            picked++;
+        }
+
+        System.out.println("合计：" + picked);
+    }
 }`,
-    task: "从空白 main 写电子菜单。菜单的 1、2、3 分别是米饭、面条、饺子。按顺序读取所有以空白分隔的编号。有效就输出「选择：菜名」，越界输出「没有这个选项」，非整数输出「请输入数字编号」。末尾输出「点单数：」和有效次数，空输入时为 0。",
+    task: "从空白 `main` 写电子菜单。菜单的 1、2、3 分别是米饭、面条、饺子。按顺序读取所有以空白分隔的编号。有效就输出「选择：菜名」，越界输出「没有这个选项」，非整数输出「请输入数字编号」。末尾输出「点单数：」和有效次数，空输入时为 0。",
     starterCode: `import java.util.Scanner;
 
 public class Main {
@@ -793,8 +824,19 @@ public class Main {
         System.out.println("点单数：" + orders);
     }
 }`,
-    checks: ["编号 1 和 3 都能正常点单。", "非法输入不会使后续有效编号被漏掉。", "没有点单时总数为 0。"],
-    commonMistakes: ["忘记消费非数字会让循环停在同一个输入上。", "先检查再减一取下标。"],
+    checks: [
+      "编号 1、2、3 分别正确对应米饭、面条、饺子，且允许重复点单。",
+      "遇到非整数（如 `abc`）输出「请输入数字编号」且不影响后续有效编号。",
+      "遇到越界整数（如 `0`、`4`）输出「没有这个选项」且不计入点单数。",
+      "空输入时不报错，末尾正常输出「点单数：0」。",
+      "通过数组长度 `menu.length` 判断上界，不发生 `ArrayIndexOutOfBoundsException`。"
+    ],
+    commonMistakes: [
+      "检测到 `!input.hasNextInt()` 后忘记调用 `input.next()`，导致循环一直卡在同一个非法输入上。",
+      "直接写 `menu[number]` 而忘记减 1，输入 `3` 时触发数组下标越界异常。",
+      "把越界条件写成 `number < 0` 漏掉 `0`，或者先取数组元素再判断范围。",
+      "把非法或越界输入也执行了 `orders++`，导致末尾点单数偏大。"
+    ],
     sources: [
       {
         title: "Oracle JDK 26 API: Scanner",

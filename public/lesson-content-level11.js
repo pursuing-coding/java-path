@@ -549,17 +549,17 @@ sudo journalctl -u order-service -f`,
       "`run: mvn -B test` 执行 Maven 测试，`-B` 表示批处理模式，适合 CI。",
       "部署需要账号、密钥、服务器地址时，应该使用 GitHub Actions Secrets，不要写进 YAML。"
     ],
-    exampleCode: `# 文件：.github/workflows/java-ci.yml
-name: Java CI
+    exampleCode: `# 文件：.github/workflows/order-ci.yml
+name: Order Service CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [ develop ]
   pull_request:
-    branches: [ main ]
+    branches: [ develop ]
 
 jobs:
-  build:
+  verify:
     runs-on: ubuntu-latest
 
     steps:
@@ -568,10 +568,9 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '25'
+          java-version: '21'
 
-      - run: mvn -B test
-      - run: mvn -B package -DskipTests`,
+      - run: mvn -B verify`,
     task: "补全一个 GitHub Actions 工作流：名称 Java CI，在 push 和 pull_request 到 main 时触发，使用 ubuntu-latest，先 checkout，再安装 Temurin JDK 25，然后执行 mvn -B test 和 mvn -B package -DskipTests。",
     starterCode: `# 文件：.github/workflows/java-ci.yml
 name:

@@ -1,7 +1,7 @@
 window.LESSON_CONTENT_LEVEL1 = [
   {
     id: "level1-1-hello-java",
-    practiceHint: "只在 TODO 处写一条 println。少了分号时，从编译器标出的行开始检查。",
+    practiceHint: "在注释位置写一条 `System.out.println(...)`。少了分号时，从编译器标出的行开始检查。",
     runCases: [
       {"label": "第一行输出", "stdin": "", "expectedOutput": "Hello, Java!"}
     ],
@@ -27,7 +27,7 @@ window.LESSON_CONTENT_LEVEL1 = [
         System.out.println("我正在学习 Java。");
     }
 }`,
-    task: "在 main 里输出一行 Hello, Java!。保留英文逗号及后面的空格。",
+    task: "在 `main` 里输出一行 `Hello, Java!`。保留英文逗号及后面的空格。",
     starterCode: `public class Main {
     public static void main(String[] args) {
         // 在这里输出一句问候

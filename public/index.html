@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" id="themeColor" content="#f7f2e9" />
+    <meta name="theme-color" id="themeColor" content="#ebf2fc" />
     <title>java-path</title>
-    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="./favicon.svg?v=4" type="image/svg+xml" />
     <script>
       (function () {
         try {
@@ -13,39 +13,43 @@
           if (theme === "dark") {
             document.documentElement.dataset.theme = "dark";
             var meta = document.getElementById("themeColor");
-            if (meta) meta.setAttribute("content", "#101214");
+            if (meta) meta.setAttribute("content", "#090d15");
           }
         } catch (e) {}
       })();
     </script>
-    <link rel="stylesheet" href="./styles.css?v=79adf8cdabd2" />
-    <script src="./course-outline.js?v=79adf8cdabd2" defer></script>
-    <script src="./lesson-content-level1.js?v=79adf8cdabd2" defer></script>
-    <script src="./lesson-content-level2.js?v=79adf8cdabd2" defer></script>
-    <script src="./lesson-content-level3.js?v=79adf8cdabd2" defer></script>
-    <script src="./lesson-content-level4.js?v=79adf8cdabd2" defer></script>
-    <script src="./lesson-content-level5.js?v=79adf8cdabd2" defer></script>
-    <script src="./lesson-content-level6.js?v=79adf8cdabd2" defer></script>
-    <script src="./lesson-content-level7.js?v=79adf8cdabd2" defer></script>
-    <script src="./lesson-content-level8.js?v=79adf8cdabd2" defer></script>
-    <script src="./lesson-content-level9.js?v=79adf8cdabd2" defer></script>
-    <script src="./lesson-content-level10.js?v=79adf8cdabd2" defer></script>
-    <script src="./lesson-content-level11.js?v=79adf8cdabd2" defer></script>
-    <script src="./lesson-content-level12.js?v=79adf8cdabd2" defer></script>
-    <script src="./lesson-content-level13.js?v=79adf8cdabd2" defer></script>
-    <script type="module" src="./app.js?v=79adf8cdabd2"></script>
+    <link rel="stylesheet" href="./styles.css?v=f813f9eb0d65" />
+    <script src="./course-outline.js?v=f813f9eb0d65" defer></script>
+    <script src="./lesson-content-level1.js?v=f813f9eb0d65" defer></script>
+    <script src="./lesson-content-level2.js?v=f813f9eb0d65" defer></script>
+    <script src="./lesson-content-level3.js?v=f813f9eb0d65" defer></script>
+    <script src="./lesson-content-level4.js?v=f813f9eb0d65" defer></script>
+    <script src="./lesson-content-level5.js?v=f813f9eb0d65" defer></script>
+    <script src="./lesson-content-level6.js?v=f813f9eb0d65" defer></script>
+    <script src="./lesson-content-level7.js?v=f813f9eb0d65" defer></script>
+    <script src="./lesson-content-level8.js?v=f813f9eb0d65" defer></script>
+    <script src="./lesson-content-level9.js?v=f813f9eb0d65" defer></script>
+    <script src="./lesson-content-level10.js?v=f813f9eb0d65" defer></script>
+    <script src="./lesson-content-level11.js?v=f813f9eb0d65" defer></script>
+    <script src="./lesson-content-level12.js?v=f813f9eb0d65" defer></script>
+    <script src="./lesson-content-level13.js?v=f813f9eb0d65" defer></script>
+    <script type="module" src="./app.js?v=f813f9eb0d65"></script>
   </head>
   <body>
     <div class="training-app">
       <header class="app-header">
-        <div class="brand">
-          <span class="brand-badge" aria-hidden="true">
-            <span class="brand-letter">J</span>
-          </span>
-          <div>
-            <strong>java-path</strong>
-            <span>Java 学习路径与代码实验室</span>
+        <div class="header-left">
+          <div class="brand">
+            <span class="brand-badge" aria-hidden="true">
+              <span class="brand-letter">J</span>
+            </span>
+            <div>
+              <strong>java-path</strong>
+              <span>Java 学习路径</span>
+            </div>
           </div>
+          <span class="header-sep" aria-hidden="true"></span>
+          <a class="back-link" id="backHall" href="../">返回大厅</a>
         </div>
 
         <div class="progress-hub" aria-label="学习进度">
@@ -55,12 +59,16 @@
         </div>
 
         <div class="header-actions">
-          <button class="soft-button" id="catalogToggle" type="button" aria-controls="courseCatalog" aria-expanded="false">目录</button>
-          <button class="square-button" id="themeToggle" type="button" aria-label="切换日夜模式" title="切换日夜模式">
-            <span class="button-glyph">☾</span>
+          <button class="soft-button" id="catalogToggle" type="button" aria-controls="courseCatalog" aria-expanded="false">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h12"/></svg>
+            <span>目录</span>
           </button>
-          <button class="square-button" id="resetProgress" type="button" aria-label="重置学习进度" title="重置学习进度">
-            <span class="button-glyph">↻</span>
+          <button class="square-button" id="themeToggle" type="button" aria-label="切换日夜模式" title="切换日夜模式">
+            <svg class="icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+            <svg class="icon-moon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
+          <button class="square-button tool-danger" id="resetProgress" type="button" aria-label="重置学习进度" title="重置学习进度">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
           </button>
         </div>
       </header>
@@ -77,19 +85,27 @@
         <section class="practice-column" aria-label="Java 编辑器与输出">
           <div class="editor-panel">
             <div class="panel-toolbar">
-              <span><b class="tool-mark">{ }</b> 练习编辑器 <em id="editorModeLabel">Main.java</em></span>
-              <div>
+              <span class="toolbar-title">
+                <svg class="toolbar-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1"/><path d="M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/></svg>
+                <span>练习编辑器</span>
+                <em id="editorModeLabel">Main.java</em>
+              </span>
+              <div class="toolbar-actions">
                 <button class="link-button" id="backToLesson" type="button">回题目</button>
+                <button class="soft-button" id="openCheatsheet" type="button" title="Java 语法速查">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4.5A2.5 2.5 0 0 1 4.5 2H11a2 2 0 0 1 2 2v16a1.5 1.5 0 0 0-1.5-1.5H4.5A2.5 2.5 0 0 0 2 21V4.5Z"/><path d="M22 4.5A2.5 2.5 0 0 0 19.5 2H13a2 2 0 0 0-2 2v16a1.5 1.5 0 0 1 1.5-1.5h7A2.5 2.5 0 0 1 22 21V4.5Z"/></svg>
+                  <span>速查</span>
+                </button>
                 <button class="soft-button" id="focusCode" type="button">
-                  <span class="button-glyph">↗</span>
-                  专注代码
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+                  <span>专注代码</span>
                 </button>
                 <button class="soft-button" id="showAnswer" type="button">
-                  <span class="button-glyph">?</span>
-                  查看答案
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg>
+                  <span>查看答案</span>
                 </button>
                 <button class="run-button" id="runCode" type="button">
-                  <span class="button-glyph">▶</span>
+                  <span class="button-glyph" aria-hidden="true">▶</span>
                   <span class="run-label">运行代码</span>
                 </button>
               </div>
@@ -97,17 +113,20 @@
             <dialog class="focus-modal" id="focusModal" aria-label="专注代码" open>
               <div class="focus-dialog">
                 <header class="focus-header">
-                  <div>
+                  <div class="focus-title-row">
+                    <span class="modal-badge badge-blue" aria-hidden="true">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1"/><path d="M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/></svg>
+                    </span>
                     <strong>专注代码</strong>
-                    <span id="focusModeLabel">Main.java</span>
+                    <em id="focusModeLabel">Main.java</em>
                   </div>
                   <div class="focus-actions">
-                    <button class="soft-button" id="focusRun" type="button">
-                      <span class="button-glyph">▶</span>
+                    <button class="run-button" id="focusRun" type="button">
+                      <span class="button-glyph" aria-hidden="true">▶</span>
                       <span class="run-label">运行</span>
                     </button>
-                    <button class="square-button compact" id="closeFocus" type="button" aria-label="关闭专注模式" title="关闭">
-                      <span class="button-glyph">×</span>
+                    <button class="modal-close" id="closeFocus" type="button" aria-label="关闭专注模式" title="关闭 (Esc)">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
                     </button>
                   </div>
                 </header>
@@ -119,6 +138,7 @@
                   <div class="code-surface">
                     <pre class="editor-lines" id="editorLines" aria-hidden="true">1</pre>
                     <div class="editor-buffer">
+                      <div class="editor-active-line" id="editorActiveLine" aria-hidden="true" hidden></div>
                       <pre class="editor-highlight" id="editorHighlight" aria-hidden="true"></pre>
                       <textarea id="codeEditor" aria-label="练习代码" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" maxlength="20000"></textarea>
                     </div>
@@ -126,14 +146,14 @@
                   <div class="focus-io-column">
                     <div class="focus-input-panel">
                       <div class="focus-console-title">
-                        <span>输入</span>
-                        <span>stdin</span>
+                        <span>标准输入</span>
+                        <em>stdin</em>
                       </div>
-                      <textarea id="focusStdinInput" spellcheck="false" wrap="soft" aria-label="专注模式标准输入"></textarea>
+                      <textarea id="focusStdinInput" spellcheck="false" wrap="soft" aria-label="专注模式标准输入" placeholder="如需 Scanner 输入，在这里填写…"></textarea>
                     </div>
                     <div class="focus-console">
                       <div class="focus-console-title">
-                        <span>输出</span>
+                        <span>控制台输出</span>
                         <button class="link-button locate-error" id="focusLocateError" type="button" hidden>定位报错</button>
                         <span id="focusRunMeta" role="status">等待运行</span>
                       </div>
@@ -148,16 +168,24 @@
           <div class="io-grid">
             <div class="input-panel">
               <div class="panel-toolbar">
-                <span><b class="tool-mark">&lt;</b> 标准输入 <em>stdin</em></span>
+                <span class="toolbar-title">
+                  <svg class="toolbar-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+                  <span>标准输入</span>
+                  <em>stdin</em>
+                </span>
                 <button class="link-button" id="clearStdin" type="button">清空输入</button>
               </div>
-              <textarea id="stdinInput" spellcheck="false" wrap="soft" aria-label="标准输入"></textarea>
+              <textarea id="stdinInput" spellcheck="false" wrap="soft" aria-label="标准输入" placeholder="输入测试数据（如 Scanner 读取的内容）…"></textarea>
             </div>
 
             <div class="console-panel">
               <div class="panel-toolbar">
-                <span><b class="tool-mark">$_</b> 控制台输出 <em>Terminal</em></span>
-                <div>
+                <span class="toolbar-title">
+                  <svg class="toolbar-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                  <span>控制台输出</span>
+                  <em>Terminal</em>
+                </span>
+                <div class="toolbar-actions">
                   <button class="link-button locate-error" id="locateError" type="button" hidden>定位报错</button>
                   <button class="link-button" id="clearConsole" type="button">清空控制台</button>
                 </div>
@@ -169,12 +197,12 @@
 
           <div class="submit-row">
             <button class="submit-button" id="submitTask" type="button">
-              <span class="button-glyph">✓</span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
               <span id="submitLabel">提交验证</span>
             </button>
             <button class="next-button" id="nextLesson" type="button" hidden disabled>
-              <span class="button-glyph">→</span>
-              下一关
+              <span>下一关</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
             </button>
           </div>
         </section>
@@ -183,12 +211,14 @@
 
     <aside class="answer-drawer" id="answerDrawer" aria-hidden="true" inert>
       <div class="answer-drawer-header">
-        <div>
+        <div class="drawer-title-row">
+          <span class="modal-badge badge-blue" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg>
+          </span>
           <strong>参考答案</strong>
-          <span>当前关卡示例</span>
         </div>
-        <button class="square-button compact" id="closeAnswer" type="button" aria-label="隐藏答案" title="隐藏答案">
-          <span class="button-glyph">×</span>
+        <button class="modal-close" id="closeAnswer" type="button" aria-label="隐藏答案" title="隐藏答案 (Esc)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
         </button>
       </div>
       <div class="answer-drawer-body">
@@ -196,5 +226,21 @@
       </div>
     </aside>
 
+    <div class="sheet-backdrop" id="cheatsheetModal" hidden>
+      <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="cheatsheetTitle">
+        <div class="sheet-head">
+          <span class="modal-badge badge-sky" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4.5A2.5 2.5 0 0 1 4.5 2H11a2 2 0 0 1 2 2v16a1.5 1.5 0 0 0-1.5-1.5H4.5A2.5 2.5 0 0 0 2 21V4.5Z"/><path d="M22 4.5A2.5 2.5 0 0 0 19.5 2H13a2 2 0 0 0-2 2v16a1.5 1.5 0 0 1 1.5-1.5h7A2.5 2.5 0 0 1 22 21V4.5Z"/></svg>
+          </span>
+          <h3 id="cheatsheetTitle">Java 语法速查</h3>
+          <button class="modal-close" id="closeCheatsheet" type="button" aria-label="关闭速查弹窗" title="关闭 (Esc)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div class="sheet-body">
+          <div class="cheatsheet-grid" id="cheatsheetGrid"></div>
+        </div>
+      </div>
+    </div>
   </body>
 </html>
