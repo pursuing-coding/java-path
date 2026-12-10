@@ -58,18 +58,15 @@ suite(test => {
     await check(() => page.locator("#nextLesson").visible(), true);
     await check(() => page.locator("#nextLesson").enabled(), true);
 
-    page.confirm( async (dialog) => {
-      assert.deepEqual(await dialog.getText(), "确认重置学习进度？");
-      await dialog.dismiss();
-    });
     await page.locator("#resetProgress").click();
+    await check(() => page.locator("#resetModal").visible(), true);
+    await page.locator("#cancelReset").click();
+    await check(() => page.locator("#resetModal").visible(), false);
     await check(() => page.locator("#progressText").text(), "1/104 关");
 
-    page.confirm( async (dialog) => {
-      assert.deepEqual(await dialog.getText(), "确认重置学习进度？");
-      await dialog.accept();
-    });
     await page.locator("#resetProgress").click();
+    await check(() => page.locator("#resetModal").visible(), true);
+    await page.locator("#confirmReset").click();
     await check(() => page.locator("#progressText").text(), "0/104 关");
     await check(() => page.locator(".level-item:disabled").count(), 103);
     await check(() => page.locator("#resetProgress").enabled(), false);
@@ -103,10 +100,9 @@ suite(test => {
       Object.keys(JSON.parse(localStorage.getItem("java-path-drafts-v2"))?.drafts ?? {}).sort()
     ), ["level1-1-hello-java", "level1-2-how-java-runs"]);
 
-    page.confirm( async (dialog) => {
-      await dialog.accept();
-    });
     await page.locator("#resetProgress").click();
+    await check(() => page.locator("#resetModal").visible(), true);
+    await page.locator("#confirmReset").click();
     await check(() => page.locator("#codeEditor").value(), /public class Main/);
     await check(() => page.locator("#progressText").text(), "0/104 关");
     await check(() => page.locator("#nextLesson").visible(), false);
@@ -120,11 +116,9 @@ suite(test => {
     await page.locator("#codeEditor").fill(passingHelloWorld);
     await check(() => page.locator("#resetProgress").enabled(), true);
 
-    page.confirm( async (dialog) => {
-      assert.deepEqual(await dialog.getText(), "确认重置学习进度？");
-      await dialog.accept();
-    });
     await page.locator("#resetProgress").click();
+    await check(() => page.locator("#resetModal").visible(), true);
+    await page.locator("#confirmReset").click();
 
     await check(() => page.locator("#codeEditor").value(), /public class Main/);
     await check(() => page.locator("#progressText").text(), "0/104 关");
@@ -294,8 +288,8 @@ suite(test => {
       editor.value = draft + "\n// pending draft";
       editor.dispatchEvent(new Event("input", { bubbles: true }));
       const other = document.querySelector("#resetTab").contentWindow;
-      other.confirm = () => true;
       other.document.querySelector("#resetProgress").click();
+      other.document.querySelector("#confirmReset").click();
       const didReset = Boolean(other.localStorage.getItem("java-path-reset-v2"));
       document.querySelector("#submitTask").click();
       return didReset;

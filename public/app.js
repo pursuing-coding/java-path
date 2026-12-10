@@ -94,6 +94,10 @@ const openCheatsheetButton = document.querySelector("#openCheatsheet");
 const cheatsheetModal = document.querySelector("#cheatsheetModal");
 const closeCheatsheetButton = document.querySelector("#closeCheatsheet");
 const cheatsheetGrid = document.querySelector("#cheatsheetGrid");
+const resetModal = document.querySelector("#resetModal");
+const closeResetModalButton = document.querySelector("#closeResetModal");
+const cancelResetButton = document.querySelector("#cancelReset");
+const confirmResetButton = document.querySelector("#confirmReset");
 const focusModal = document.querySelector("#focusModal");
 const focusStdinInput = document.querySelector("#focusStdinInput");
 const focusOutput = document.querySelector("#focusOutput");
@@ -698,6 +702,13 @@ function renderCheatsheet() {
 
 let cheatsheetCloseTimer = null;
 
+function syncSheetBackdropBlur() {
+  const sheetOpen =
+    (cheatsheetModal && !cheatsheetModal.hidden && !cheatsheetModal.classList.contains("is-closing")) ||
+    (resetModal && !resetModal.hidden && !resetModal.classList.contains("is-closing"));
+  document.body.classList.toggle("is-sheet-open", Boolean(sheetOpen));
+}
+
 function setCheatsheetOpen(open, { immediate = false } = {}) {
   if (!cheatsheetModal) return;
   if (cheatsheetCloseTimer) {
@@ -709,6 +720,7 @@ function setCheatsheetOpen(open, { immediate = false } = {}) {
     setAnswerDrawer(false);
     cheatsheetModal.classList.remove("is-closing");
     cheatsheetModal.hidden = false;
+    syncSheetBackdropBlur();
     openCheatsheetButton?.classList.add("is-active");
     openCheatsheetButton?.setAttribute("aria-expanded", "true");
     closeCheatsheetButton?.focus();
@@ -716,20 +728,84 @@ function setCheatsheetOpen(open, { immediate = false } = {}) {
   }
   openCheatsheetButton?.classList.remove("is-active");
   openCheatsheetButton?.setAttribute("aria-expanded", "false");
-  if (cheatsheetModal.hidden) return;
+  if (cheatsheetModal.hidden) {
+    syncSheetBackdropBlur();
+    return;
+  }
   if (reduceMotion) {
     cheatsheetModal.classList.remove("is-closing");
     cheatsheetModal.hidden = true;
+    syncSheetBackdropBlur();
     openCheatsheetButton?.focus();
     return;
   }
   cheatsheetModal.classList.add("is-closing");
+  syncSheetBackdropBlur();
   cheatsheetCloseTimer = setTimeout(() => {
     cheatsheetCloseTimer = null;
     cheatsheetModal.classList.remove("is-closing");
     cheatsheetModal.hidden = true;
+    syncSheetBackdropBlur();
     openCheatsheetButton?.focus();
   }, 105);
+}
+
+let resetModalCloseTimer = null;
+
+function setResetModalOpen(open, { immediate = false, restoreFocus = true } = {}) {
+  if (!resetModal) return;
+  if (resetModalCloseTimer) {
+    clearTimeout(resetModalCloseTimer);
+    resetModalCloseTimer = null;
+  }
+  const reduceMotion = immediate || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (open) {
+    setAnswerDrawer(false);
+    setCheatsheetOpen(false, { immediate: true });
+    resetModal.classList.remove("is-closing");
+    resetModal.hidden = false;
+    syncSheetBackdropBlur();
+    cancelResetButton?.focus();
+    return;
+  }
+  if (resetModal.hidden) {
+    syncSheetBackdropBlur();
+    return;
+  }
+  const finishClose = () => {
+    resetModal.classList.remove("is-closing");
+    resetModal.hidden = true;
+    syncSheetBackdropBlur();
+    if (restoreFocus) {
+      if (!resetProgress.disabled) resetProgress.focus();
+      else codeEditor.focus({ preventScroll: true });
+    }
+  };
+  if (reduceMotion) {
+    finishClose();
+    return;
+  }
+  resetModal.classList.add("is-closing");
+  syncSheetBackdropBlur();
+  resetModalCloseTimer = setTimeout(() => {
+    resetModalCloseTimer = null;
+    finishClose();
+  }, 105);
+}
+
+function performProgressReset() {
+  progressResetId = crypto.randomUUID?.() ?? String(Date.now());
+  try {
+    localStorage.setItem(resetStorageKey, progressResetId);
+  } catch {
+    // The current tab can still reset its progress.
+  }
+  draftStore.reset(progressResetId);
+  saveProgress(0);
+  loadLesson(0);
+  consoleOutput.textContent = `Progress reset.\nLoaded: 1. ${getCurrentLesson().title}`;
+  runMeta.textContent = "已重置";
+  runMeta.className = "run-meta";
 }
 
 const disclosureAnims = new WeakMap();
@@ -908,9 +984,31 @@ function setNextLessonAction(index) {
   }
 }
 
-function setCatalog(open) {
+let catalogCloseTimer = null;
+
+function setCatalog(open, { immediate = false } = {}) {
+  if (catalogCloseTimer) {
+    clearTimeout(catalogCloseTimer);
+    catalogCloseTimer = null;
+  }
   catalogToggle.setAttribute("aria-expanded", String(open));
-  studyGrid.classList.toggle("catalog-open", open);
+  if (open) {
+    studyGrid.classList.remove("catalog-closing");
+    studyGrid.classList.add("catalog-open");
+    return;
+  }
+  const wasOpen = studyGrid.classList.contains("catalog-open");
+  studyGrid.classList.remove("catalog-open");
+  const reduceMotion = immediate || stackedLayout.matches || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!wasOpen || reduceMotion) {
+    studyGrid.classList.remove("catalog-closing");
+    return;
+  }
+  studyGrid.classList.add("catalog-closing");
+  catalogCloseTimer = setTimeout(() => {
+    catalogCloseTimer = null;
+    studyGrid.classList.remove("catalog-closing");
+  }, 140);
 }
 
 let hasBootedLesson = false;
@@ -927,7 +1025,7 @@ function hideNextLessonAction() {
 
 function loadLesson(index) {
   if (isLessonLocked(index) || !syncProgressReset()) return;
-  if (focusModal.matches(":modal")) closeFocusEditor();
+  if (focusModal.matches(":modal")) closeFocusEditor({ immediate: true });
   draftStore.retry();
   cancelRun(consoleOutput);
   cancelRun(focusOutput);
@@ -966,9 +1064,10 @@ function loadLesson(index) {
   setRunFeedback(consoleOutput);
   setAnswerDrawer(false);
   if (cheatsheetModal && !cheatsheetModal.hidden) {
-    cheatsheetModal.hidden = true;
-    openCheatsheetButton?.classList.remove("is-active");
-    openCheatsheetButton?.setAttribute("aria-expanded", "false");
+    setCheatsheetOpen(false, { immediate: true });
+  }
+  if (resetModal && !resetModal.hidden) {
+    setResetModalOpen(false, { immediate: true, restoreFocus: false });
   }
   if (usesLocalRunner) hideNextLessonAction();
   else setNextLessonAction(index + 1);
@@ -1622,7 +1721,14 @@ async function submitTask() {
   hideNextLessonAction();
 }
 
+let focusCloseTimer = null;
+
 function openFocusEditor() {
+  if (focusCloseTimer) {
+    clearTimeout(focusCloseTimer);
+    focusCloseTimer = null;
+    focusModal.classList.remove("is-closing");
+  }
   draftStore.retry();
   focusStdinInput.value = stdinInput.value;
   const busy = pendingRuns.has(consoleOutput);
@@ -1633,21 +1739,28 @@ function openFocusEditor() {
   focusHasRun = false;
   setAnswerDrawer(false);
   if (cheatsheetModal && !cheatsheetModal.hidden) {
-    cheatsheetModal.hidden = true;
-    openCheatsheetButton?.classList.remove("is-active");
-    openCheatsheetButton?.setAttribute("aria-expanded", "false");
+    setCheatsheetOpen(false, { immediate: true });
+  }
+  if (resetModal && !resetModal.hidden) {
+    setResetModalOpen(false, { immediate: true, restoreFocus: false });
   }
   const { selectionStart, selectionEnd, selectionDirection } = codeEditor;
   codeEditor.blur();
   focusModal.close();
+  document.body.classList.add("is-focus-modal-open");
   focusModal.showModal();
   codeEditor.focus({ preventScroll: true });
   codeEditor.setSelectionRange(selectionStart, selectionEnd, selectionDirection);
   updateActiveLine(codeEditor);
 }
 
-function closeFocusEditor() {
+function closeFocusEditor({ immediate = false } = {}) {
   if (!focusModal.matches(":modal")) return;
+  if (focusCloseTimer) {
+    if (!immediate) return;
+    clearTimeout(focusCloseTimer);
+    focusCloseTimer = null;
+  }
   const wasRunning = pendingRuns.has(focusOutput);
   cancelRun(focusOutput);
   stdinInput.value = focusStdinInput.value;
@@ -1659,13 +1772,29 @@ function closeFocusEditor() {
     runMeta.className = ("run-meta " + focusRunMeta.className).trim();
     setRunFeedback(consoleOutput, focusRunMeta.classList.contains("status-error") ? consoleOutput.textContent : "");
   }
-  const { selectionStart, selectionEnd, selectionDirection } = codeEditor;
-  codeEditor.blur();
-  focusModal.close();
-  focusModal.show();
-  codeEditor.setSelectionRange(selectionStart, selectionEnd, selectionDirection);
-  updateActiveLine(codeEditor);
-  openFocusButton.focus({ preventScroll: true });
+  document.body.classList.remove("is-focus-modal-open");
+  const finishClose = () => {
+    focusModal.classList.remove("is-closing");
+    if (!focusModal.matches(":modal")) return;
+    const { selectionStart, selectionEnd, selectionDirection } = codeEditor;
+    const restoreTriggerFocus = !document.activeElement || focusModal.contains(document.activeElement) || document.activeElement === document.body;
+    codeEditor.blur();
+    focusModal.close();
+    focusModal.show();
+    codeEditor.setSelectionRange(selectionStart, selectionEnd, selectionDirection);
+    updateActiveLine(codeEditor);
+    if (restoreTriggerFocus) openFocusButton.focus({ preventScroll: true });
+  };
+  const reduceMotion = immediate || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduceMotion) {
+    finishClose();
+    return;
+  }
+  focusModal.classList.add("is-closing");
+  focusCloseTimer = setTimeout(() => {
+    focusCloseTimer = null;
+    finishClose();
+  }, 120);
 }
 
 function runActiveEditor() {
@@ -1840,20 +1969,41 @@ function bindEvents() {
     }
   });
   resetProgress.addEventListener("click", () => {
-    if ((completedLessons > 0 || draftStore.hasDrafts()) && !window.confirm("确认重置学习进度？")) return;
-
-    progressResetId = crypto.randomUUID?.() ?? String(Date.now());
-    try {
-      localStorage.setItem(resetStorageKey, progressResetId);
-    } catch {
-      // The current tab can still reset its progress.
+    if (completedLessons > 0 || draftStore.hasDrafts()) {
+      setResetModalOpen(true);
+      return;
     }
-    draftStore.reset(progressResetId);
-    saveProgress(0);
-    loadLesson(0);
-    consoleOutput.textContent = `Progress reset.\nLoaded: 1. ${getCurrentLesson().title}`;
-    runMeta.textContent = "已重置";
-    runMeta.className = "run-meta";
+    performProgressReset();
+  });
+  closeResetModalButton?.addEventListener("click", () => setResetModalOpen(false));
+  cancelResetButton?.addEventListener("click", () => setResetModalOpen(false));
+  confirmResetButton?.addEventListener("click", () => {
+    setResetModalOpen(false, { immediate: true, restoreFocus: false });
+    performProgressReset();
+    codeEditor.focus({ preventScroll: true });
+  });
+  resetModal?.addEventListener("click", (event) => {
+    if (event.target === resetModal) setResetModalOpen(false);
+  });
+  resetModal?.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      setResetModalOpen(false);
+      return;
+    }
+    if (event.key === "Tab") {
+      const focusables = [...resetModal.querySelectorAll('button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])')];
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
   });
   themeToggle.addEventListener("click", () => {
     const applyTheme = () => {
@@ -1881,18 +2031,32 @@ function bindEvents() {
       document.documentElement.classList.add("is-keyboard-nav");
     }
     if (event.key === "Escape") {
-      if (cheatsheetModal && !cheatsheetModal.hidden) {
+      if (resetModal && !resetModal.hidden) {
+        event.preventDefault();
+        setResetModalOpen(false);
+      } else if (cheatsheetModal && !cheatsheetModal.hidden) {
         event.preventDefault();
         setCheatsheetOpen(false);
       } else if (!focusModal.matches(":modal") && answerDrawer.classList.contains("is-open")) {
         event.preventDefault();
         setAnswerDrawer(false);
         showAnswer.focus();
+      } else if (studyGrid.classList.contains("catalog-open")) {
+        event.preventDefault();
+        setCatalog(false);
+        catalogToggle.focus();
       }
     }
   });
-  window.addEventListener("pointerdown", () => {
+  window.addEventListener("pointerdown", (event) => {
     document.documentElement.classList.remove("is-keyboard-nav");
+    if (
+      studyGrid.classList.contains("catalog-open") &&
+      !levelSidebar.contains(event.target) &&
+      !catalogToggle.contains(event.target)
+    ) {
+      setCatalog(false);
+    }
   }, { passive: true });
   window.addEventListener("resize", syncAnswerDrawerBounds);
   window.addEventListener("storage", syncStoredChanges);

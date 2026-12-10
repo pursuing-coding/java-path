@@ -253,6 +253,11 @@ html.is-keyboard-nav :where(a, button, summary):focus-visible {
   height: 100dvh;
   overflow: hidden;
   background: transparent;
+  transition: filter 200ms var(--ease-out);
+}
+
+body.is-sheet-open .training-app {
+  filter: blur(10px) saturate(1.06);
 }
 
 /* Frosted Glass Topbar (isolated ::before avoids nested Safari backdrop-root) */
@@ -2011,6 +2016,11 @@ html.is-keyboard-nav :where(a, button, summary):focus-visible {
   color: #38bdf8;
 }
 
+.badge-rose {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
 .modal-close {
   flex: none;
   width: 30px;
@@ -2210,6 +2220,15 @@ html.is-keyboard-nav :where(a, button, summary):focus-visible {
   background: rgba(7, 12, 24, 0.48);
 }
 
+/* WebKit Top-Layer fallback: blur visible siblings behind #focusModal without touching ancestors */
+:is(.app-header, .level-sidebar, .lesson-column, .io-grid, .submit-row, .editor-panel > .panel-toolbar) {
+  transition: filter 200ms var(--ease-out);
+}
+
+body.is-focus-modal-open :is(.app-header, .level-sidebar, .lesson-column, .io-grid, .submit-row, .editor-panel > .panel-toolbar) {
+  filter: blur(10px) saturate(1.06);
+}
+
 .focus-modal:modal .focus-dialog {
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr);
@@ -2223,6 +2242,14 @@ html.is-keyboard-nav :where(a, button, summary):focus-visible {
   -webkit-backdrop-filter: blur(42px) saturate(200%);
   box-shadow: var(--shadow-overlay);
   animation: sheet-in 240ms var(--ease-out);
+}
+
+.focus-modal:modal.is-closing::backdrop {
+  animation: backdrop-out 120ms ease-in forwards;
+}
+
+.focus-modal:modal.is-closing .focus-dialog {
+  animation: sheet-out 120ms ease-in forwards;
 }
 
 .focus-header {
@@ -2447,6 +2474,74 @@ html.is-keyboard-nav :where(a, button, summary):focus-visible {
   overscroll-behavior: contain;
 }
 
+.sheet-card-sm {
+  width: min(440px, 100%);
+}
+
+.sheet-body-compact {
+  padding: 8px 20px 20px;
+}
+
+.sheet-note-danger {
+  padding: 13px 15px;
+  border-radius: 12px;
+  background: var(--danger-soft);
+  border: 1px solid color-mix(in srgb, var(--danger) 24%, transparent);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.68;
+}
+
+.sheet-note-danger p {
+  margin: 0;
+}
+
+.sheet-actions {
+  margin-top: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.sheet-btn-ghost,
+.sheet-btn-danger {
+  min-height: 34px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 560;
+  transition: background-color 140ms ease, color 140ms ease, filter 140ms ease, transform 100ms ease;
+}
+
+.sheet-btn-ghost {
+  border: 1px solid var(--line);
+  background: var(--pill-glass);
+  color: var(--muted);
+}
+
+.sheet-btn-ghost:hover {
+  background: var(--desk);
+  color: var(--ink);
+}
+
+.sheet-btn-danger {
+  border: 1px solid transparent;
+  background: linear-gradient(180deg, #ef4444 0%, #dc2626 100%);
+  box-shadow: 0 1px 2px rgba(220, 38, 38, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+.sheet-btn-danger:hover {
+  background: #b91c1c;
+  filter: brightness(1.04);
+}
+
+.sheet-btn-ghost:active,
+.sheet-btn-danger:active {
+  transform: scale(0.985);
+}
+
 .cheatsheet-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2544,7 +2639,8 @@ html.is-keyboard-nav :where(a, button, summary):focus-visible {
     display: none;
   }
 
-  .catalog-open .level-sidebar {
+  .catalog-open .level-sidebar,
+  .catalog-closing .level-sidebar {
     display: block;
     position: absolute;
     z-index: 30;
@@ -2557,6 +2653,11 @@ html.is-keyboard-nav :where(a, button, summary):focus-visible {
     animation: catalog-in 220ms var(--ease-out);
   }
 
+  .catalog-closing .level-sidebar {
+    pointer-events: none;
+    animation: catalog-out 140ms ease-in forwards;
+  }
+
   @keyframes catalog-in {
     from {
       opacity: 0;
@@ -2566,6 +2667,18 @@ html.is-keyboard-nav :where(a, button, summary):focus-visible {
     to {
       opacity: 1;
       transform: none;
+    }
+  }
+
+  @keyframes catalog-out {
+    from {
+      opacity: 1;
+      transform: none;
+    }
+
+    to {
+      opacity: 0;
+      transform: translateX(-10px) scale(0.985);
     }
   }
 
